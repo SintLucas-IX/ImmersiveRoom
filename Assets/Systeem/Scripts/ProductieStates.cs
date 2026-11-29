@@ -21,7 +21,7 @@ public class Toetsactie
              "De code van je tag zie je op het bedienscherm en in de Console nadat je hem scant.")]
     public string nfcCode = "";
 
-    [Tooltip("Wat er moet gebeuren: object aan/uit (SetActive), geluid afspelen (AudioSource.Play), video afspelen (VideoPlayer.Play), ...")]
+    [Tooltip("Wat er moet gebeuren: object aan/uit (SetActive), geluid afspelen (AudioSource.Play), video op een wand (WandVideo → Speel), ...")]
     public UnityEvent acties = new UnityEvent();
 
     [Tooltip("Aan: na de acties gaat de productie naar 'Volgende state'. Uit: de productie blijft in deze state.")]

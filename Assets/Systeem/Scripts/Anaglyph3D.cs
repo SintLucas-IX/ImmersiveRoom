@@ -75,6 +75,7 @@ public class Anaglyph3D : MonoBehaviour
     {
         var toetsenbord = Keyboard.current;
         if (toetsenbord != null && wisselToets != Key.None && toetsenbord[wisselToets].wasPressedThisFrame) Zet(!aan);
+        // Een wand met een video (WandVideo) krijgt geen 3D-beeld: de ogen hoeven daar niets te tekenen
         foreach (var p in paren) ZetPaar(p);
         if (aan) Bijwerken();
     }
@@ -90,7 +91,8 @@ public class Anaglyph3D : MonoBehaviour
     void ZetPaar(Paar p)
     {
         if (p.wand == null) return;
-        bool drieD = aan;
+        bool video = WandVideo.ToontVideo(WandKalibratie.WandVan(p.wand));
+        bool drieD = aan && !video;
         if (p.links.enabled != drieD) { p.links.enabled = drieD; p.rechts.enabled = drieD; }
         if (p.canvas.activeSelf != drieD) p.canvas.SetActive(drieD);
         // De wandcamera hoeft de scene niet meer zelf te tekenen als 3D aan staat:

@@ -20,7 +20,7 @@ Alleen de echte test doe je in de Immersive Room zelf.
 
 | Onderdeel in de scene | Wat het doet |
 |---|---|
-| **Wanden (camera's)** | Vier camera's (`Wand_1` t/m `Wand_4`) in het midden van de kamer, elk kijkt naar één wand. Elke wand heeft een **Tekst** en een **Videoscherm** (staan uit). |
+| **Wanden (camera's)** | Vier camera's (`Wand_1` t/m `Wand_4`) in het midden van de kamer, elk kijkt naar één wand. Elke wand heeft een **Tekst** (staat uit). Plus **Video wand 1** t/m **4**: een video op die wand, in plaats van de 3D-wereld. |
 | *(bedienscherm)* | Hoef je niet zelf te maken: het staat er vanzelf in elke scene. De vier wanden naast elkaar en de **info**: welke state, laatste toets, laatste NFC-code. |
 | **Productie** | Het script **ProductieStates**: je verhaal of puzzel, in states. Plus de demo-inhoud, vloer, licht en geluid. |
 
@@ -36,10 +36,10 @@ Alles stel je in bij **Productie → ProductieStates** in de Inspector:
 - **Toetsen**: per regel een toets *of* een NFC-code, de **Acties** die dan gebeuren, en of de productie naar een
   **Volgende State** gaat.
 - Acties toevoegen: klik op **+**, sleep een object in het vakje, en kies wat het moet doen, bijvoorbeeld
-  `GameObject → SetActive`, `AudioSource → Play` of `VideoPlayer → Play`.
+  `GameObject → SetActive`, `AudioSource → Play` of `WandVideo → Speel`.
 
 Het voorbeeld in de demo: **SPATIE** start de beleving, **A** speelt een geluid, nog een keer **SPATIE** zet een video op wand 1,
-en **SPATIE** begint weer opnieuw.
+**SPATIE** zet video's op alle vier de wanden, en **SPATIE** begint weer opnieuw.
 
 Liever programmeren? Kijk naar `Assets/Systeem/Scripts/VoorbeeldStatesInCode.cs`.
 
@@ -90,9 +90,36 @@ Kijk naar de scene **ImmersiveRoom-3D-Demo**: een grote hal met zuilen en deurop
 
 ### Video op een wand
 
-Zet je video (`.mp4`) in `Assets/ImmersiveRoom/Video`. Selecteer **Wanden (camera's) → Wand_1 → Videoscherm wand 1**,
-sleep je video in **Video Clip** van de **Video Player**, en zet het scherm aan vanuit een state
-(`GameObject → SetActive` aan, en `VideoPlayer → Play`).
+Een wand kan een **video** tonen in plaats van de 3D-wereld. Je kiest per state: op sommige wanden video, op andere de
+3D-wereld, of op alle vier video. Een wand met video tekent de 3D-wereld niet (dat scheelt rekenwerk); teksten op de wand
+blijven wel zichtbaar.
+
+**1. Maak je video in het juiste formaat.** Dan vult hij precies de hele wand:
+
+| Wand | Waar | Breedte × hoogte (pixels) |
+|---|---|---|
+| 1 | bij de pc | **1248 × 1080** |
+| 2 | links | **1300 × 1080** |
+| 3 | achterwand | **1248 × 1080** |
+| 4 | rechts, met de ingang | **1300 × 1080** |
+
+Exporteer als `.mp4` (H.264). Een video met een andere maat wordt passend getoond, met zwarte randen, en de Console zegt
+welk formaat het moet zijn. In `Assets/ImmersiveRoom/Video` staat per wand een **testvideo** in het juiste formaat.
+
+**2. Zet hem in het project** (`Assets/ImmersiveRoom/Video`) en sleep hem bij **Wanden (camera's) → Video wand 1** in het
+vakje **Video**. Daar kies je ook **Herhalen** (steeds opnieuw) en het **Volume**.
+
+**3. Start en stop hem vanuit een state.** Klik bij de acties op **+**, sleep **Video wand 1** in het vakje en kies:
+
+| Actie | Wat |
+|---|---|
+| `WandVideo → Speel ()` | de video uit het vakje **Video** |
+| `WandVideo → Speel (VideoClip)` | een andere video: sleep die in het vakje eronder |
+| `WandVideo → Stop ()` | weer de 3D-wereld op deze wand |
+| `WandVideo → Pauzeer ()` | even stilzetten, nog een keer = verder spelen |
+
+**Na Afloop** (bij **Video wand n**): wat er gebeurt als de video klaar is, als **Herhalen** uit staat. Bijvoorbeeld
+`ProductieStates → GaNaarState` met het nummer van de volgende state.
 
 ## De wanden en de beamers
 
