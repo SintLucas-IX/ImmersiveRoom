@@ -22,7 +22,7 @@ Alleen de echte test doe je in de Immersive Room zelf.
 |---|---|
 | **Wanden (camera's)** | Vier camera's (`Wand_1` t/m `Wand_4`) in het midden van de kamer, elk kijkt naar één wand. Elke wand heeft een **Tekst** (staat uit). Plus **Video wand 1** t/m **4**: een video op die wand, in plaats van de 3D-wereld. |
 | *(bedienscherm)* | Hoef je niet zelf te maken: het staat er vanzelf in elke scene. De vier wanden naast elkaar en de **info**: welke state, laatste toets, laatste NFC-code. |
-| **Productie** | Het script **ProductieStates**: je verhaal of puzzel, in states. Plus de demo-inhoud, vloer, licht en geluid. |
+| **Productie** | Het script **ProductieStates**: je verhaal of puzzel, in states. Plus de **werelden** (Wereld 1, Wereld 2), de **Wereldwisselaar**, vloer, licht en geluid. |
 
 ### States: je storyboard
 
@@ -38,10 +38,64 @@ Alles stel je in bij **Productie → ProductieStates** in de Inspector:
 - Acties toevoegen: klik op **+**, sleep een object in het vakje, en kies wat het moet doen, bijvoorbeeld
   `GameObject → SetActive`, `AudioSource → Play` of `WandVideo → Speel`.
 
-Het voorbeeld in de demo: **SPATIE** start de beleving, **A** speelt een geluid, nog een keer **SPATIE** zet een video op wand 1,
-**SPATIE** zet video's op alle vier de wanden, en **SPATIE** begint weer opnieuw.
+Het voorbeeld in de demo:
+
+| State | Toetsen |
+|---|---|
+| 0 Wachten op bezoeker | **SPATIE** start de beleving |
+| 1 Wereld 1 | **A** blok A verdwijnt, **B** blok B springt, **C** naar wereld 2, **D** computergeluid, **SPATIE** video |
+| 2 Wereld 2 | **C** terug naar wereld 1, **SPATIE** video |
+| 3 Video op wand 1 | **SPATIE** video's op alle vier de wanden |
+| 4 Video op alle wanden | **SPATIE** opnieuw beginnen |
 
 Liever programmeren? Kijk naar `Assets/Systeem/Scripts/VoorbeeldStatesInCode.cs`.
+
+### Je eigen script aan een toets hangen
+
+Elke methode die **`public void`** is, kun je aan een toets hangen. Zo werkt blok A in de demo
+(`Assets/ImmersiveRoom/Scripts/Voorbeelden/BlokVerdwijnt.cs`):
+
+```csharp
+using UnityEngine;
+
+public class BlokVerdwijnt : MonoBehaviour
+{
+    public void Verdwijn()
+    {
+        gameObject.SetActive(false);   // dit object uitzetten
+    }
+}
+```
+
+1. Maak je script in `Assets/ImmersiveRoom/Studenten/<Voornaam>` (rechtermuisknop → **Create → MonoBehaviour Script**).
+   De naam van het bestand en van de class moeten gelijk zijn.
+2. Schrijf een methode met `public void` ervoor, zoals `Verdwijn()` hierboven.
+3. Zet het script op een object in je scene (sleep het erop, of **Add Component**).
+4. Ga naar **Productie → ProductieStates**, klap de state open waarin het moet werken en klik bij **Toetsen** op **+**.
+   Kies de **Toets** en zet **Naar Andere State** uit als de productie in deze state moet blijven.
+5. Klik bij **Acties** op **+**, sleep het object met je script in het vakje en kies **JouwScript → JouwMethode ()**.
+
+Druk op Play en op je toets: je methode wordt uitgevoerd. De state machine hoef je niet aan te passen.
+
+Meer voorbeelden in `Assets/ImmersiveRoom/Scripts/Voorbeelden`:
+
+| Script | Wat | In de demo |
+|---|---|---|
+| **BlokVerdwijnt** | `Verdwijn ()` en `Verschijn ()`: object uit en aan | toets **A** (blok A); bij binnenkomen in wereld 1 komt blok A terug |
+| **BlokSpringt** | `Spring ()`: 1 meter omhoog, de zwaartekracht (Rigidbody) laat hem terugvallen | toets **B** (blok B) |
+| **WereldWisselaar** | `GaNaar (GameObject)`: naar zwart, andere wereld aan, weer licht | toets **C** |
+
+### Werelden: meer belevingen in één scene
+
+Een **wereld** is een leeg GameObject met de hele omgeving eronder (blokken, lampen, geluid). In de demo:
+**Wereld 1** en **Wereld 2 (vrolijk)** onder **Productie**. Er staat altijd één wereld aan; wisselen is de oude uit
+en de nieuwe aan (`SetActive`). Dat gaat veel sneller dan een andere Unity-scene laden, en je state machine,
+wanden en bedienscherm blijven gewoon doorlopen.
+
+- Zet al je werelden in de lijst **Werelden** van **Productie → Wereldwisselaar**.
+- In een state: **+** bij de acties, sleep **Wereldwisselaar** in het vakje, kies `WereldWisselaar → GaNaar (GameObject)`
+  en sleep de nieuwe wereld in het vakje eronder.
+- **Fade Tijd**: hoe lang het zwart worden duurt (en het weer licht worden). Alle vier de wanden gaan tegelijk.
 
 ### Toetsen komen van een toetsenbord, ESP32, Arduino of NFC-lezer
 
@@ -178,7 +232,8 @@ Studenten hoeven met F9, F11 en F12 niets te doen.
    (bv. `Assets/VR-Basics/Studenten/<Voornaam>`) → **Export As Asset Package...**
    Zet **Include all scripts** **uit**, vink alleen jouw spullen aan en klik **Export**.
 2. In **dit project**: **Assets → Import Package → Custom Package...**, kies je `.unitypackage` en klik **Import**.
-3. Sleep je objecten (of prefab) in de scene onder **Productie**, en zet **Demo-inhoud** uit of verwijder die.
+3. Sleep je objecten (of prefab) in de scene onder **Productie → Wereld 1** (of maak er een eigen wereld van, zie *Werelden*),
+   en verwijder de demo-blokken.
 4. VR-onderdelen (XR Origin, controllers, grab-scripts) werken hier niet: in de Immersive Room is er geen bril.
    Laat ze weg bij het exporteren.
 
