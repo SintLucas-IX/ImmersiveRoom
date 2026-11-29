@@ -57,7 +57,6 @@ public class Anaglyph3D : MonoBehaviour
         public GameObject canvas;
         public Canvas canvasComponent;
         public Material materiaal;
-        public int oudeMask;
     }
 
     readonly List<Paar> paren = new List<Paar>();
@@ -76,32 +75,32 @@ public class Anaglyph3D : MonoBehaviour
     {
         var toetsenbord = Keyboard.current;
         if (toetsenbord != null && wisselToets != Key.None && toetsenbord[wisselToets].wasPressedThisFrame) Zet(!aan);
+        foreach (var p in paren) ZetPaar(p);
         if (aan) Bijwerken();
-
-        // Het 3D-beeld volgt de beamer van de wand (die kan tijdens het spelen veranderen, zie WandIndeling)
-        foreach (var p in paren) p.canvasComponent.targetDisplay = p.wand.targetDisplay;
     }
 
     /// <summary>Zet 3D aan of uit. Kan ook vanuit een state (UnityEvent) worden aangeroepen.</summary>
     public void Zet(bool nieuw)
     {
         aan = nieuw;
-        foreach (var p in paren)
-        {
-            p.links.enabled = aan;
-            p.rechts.enabled = aan;
-            p.canvas.SetActive(aan);
-            // De wandcamera hoeft de scene niet meer zelf te tekenen als 3D aan staat.
-            // In de build tekent hij dan alleen nog de teksten en het 3D-beeld (laag UI), zie WandKalibratie.
-            int alleenUI = 1 << LayerMask.NameToLayer("UI");
-            p.wand.cullingMask = aan ? (p.wand.targetTexture != null ? alleenUI : 0) : p.oudeMask;
-        }
+        foreach (var p in paren) ZetPaar(p);
         if (aan) Bijwerken();
+    }
+
+    void ZetPaar(Paar p)
+    {
+        if (p.wand == null) return;
+        bool drieD = aan;
+        if (p.links.enabled != drieD) { p.links.enabled = drieD; p.rechts.enabled = drieD; }
+        if (p.canvas.activeSelf != drieD) p.canvas.SetActive(drieD);
+        // De wandcamera hoeft de scene niet meer zelf te tekenen als 3D aan staat:
+        // hij tekent dan alleen nog de teksten en het 3D-beeld (laag UI), zie WandKalibratie.
+        if (WandKalibratie.AlleenUI(p.wand, "3D") != aan) WandKalibratie.ZetAlleenUI(p.wand, "3D", aan);
     }
 
     Paar MaakPaar(Camera wand)
     {
-        var p = new Paar { wand = wand, oudeMask = wand.cullingMask };
+        var p = new Paar { wand = wand };
         p.beeldLinks = new RenderTexture(Breedte, Hoogte, 24) { name = wand.name + " links" };
         p.beeldRechts = new RenderTexture(Breedte, Hoogte, 24) { name = wand.name + " rechts" };
         p.links = MaakOog(wand, "Oog links", p.beeldLinks);

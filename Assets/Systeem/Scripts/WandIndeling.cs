@@ -74,8 +74,8 @@ public class WandIndeling : MonoBehaviour
     // Standaard uit de template (Assets/StreamingAssets/ImmersiveRoom): de Immersive Room op school, ingesteld 25-11-2026
     static string StandaardPad => Path.Combine(Application.streamingAssetsPath, "ImmersiveRoom", "wandindeling.json");
 
-    // In de Editor laten we de displays zoals ze zijn: daar kies je zelf Display 2-5 in de Game-weergave.
-    static bool InBuild => !Application.isEditor;
+    // Alleen met echte beamers (zie Modus). In de simulatie (Editor, laptop) staan de vier wanden samen op het eerste scherm.
+    static bool InBuild => Modus.Beamers;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void StartAutomatisch()
@@ -86,6 +86,7 @@ public class WandIndeling : MonoBehaviour
         instantie = go.AddComponent<WandIndeling>();
         go.AddComponent<WandKalibratie>();
         go.AddComponent<HoekTest>();
+        go.AddComponent<Bedienscherm>();
     }
 
     /// <summary>Na elke geladen scene: welke camera's en canvassen bij welke wand (1-4) horen.</summary>
@@ -240,6 +241,11 @@ public class WandIndeling : MonoBehaviour
 
     void BeginInstellen()
     {
+        if (!InBuild)
+        {
+            ToonMelding("Simulatie: er zijn geen beamers om aan de wanden te koppelen.\nF12 werkt alleen in de Immersive Room.", 4f);
+            return;
+        }
         aantalBeamers = InBuild ? Mathf.Min(Display.displays.Length - 1, Kleuren.Length) : AantalWanden;
         if (aantalBeamers < 1)
         {
@@ -260,8 +266,8 @@ public class WandIndeling : MonoBehaviour
             if (gekozen[w] >= 0) nieuw[w] = gekozen[w] + 1;   // letter A = display 1 (de eerste beamer)
         if (!InBuild)
         {
-            // In de Editor is het alleen een proef: de Game-weergave toont altijd Display 2-5 = wand 1-4
-            StopInstellen("Proef in de Editor: niets bewaard.\nIn de build zou dit worden:\n" + Beschrijf(nieuw));
+            // In de simulatie is het alleen een proef: er zijn geen beamers om te koppelen
+            StopInstellen("Proef in de simulatie: niets bewaard.\nIn de build zou dit worden:\n" + Beschrijf(nieuw));
             return;
         }
         indeling = nieuw;

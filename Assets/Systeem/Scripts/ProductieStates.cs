@@ -69,6 +69,9 @@ public class ProductieStates : MonoBehaviour
 
     public int HuidigeState { get; private set; }
 
+    /// <summary>De tekst over de huidige state (die toont het bedienscherm vanzelf).</summary>
+    public static string InfoTekst { get; private set; } = "";
+
     // NFC-lezers typen hun code heel snel achter elkaar, gevolgd door Enter.
     string nfcBuffer = "";
     float laatsteTekenTijd;
@@ -205,7 +208,7 @@ public class ProductieStates : MonoBehaviour
 
     void ToonInfo()
     {
-        if (infoBedienscherm == null || states.Count == 0) return;
+        if (states.Count == 0) return;
         var state = states[HuidigeState];
         string tekst = "State " + HuidigeState + ": " + state.naam +
                        "\nLaatste toets: " + laatsteToets +
@@ -222,6 +225,12 @@ public class ProductieStates : MonoBehaviour
             string wat = string.IsNullOrWhiteSpace(actie.nfcCode) ? actie.toets.ToString() : "NFC " + actie.nfcCode;
             tekst += "\n  " + wat + "  →  " + actie.omschrijving;
         }
-        infoBedienscherm.text = tekst;
+        InfoTekst = tekst;
+        if (infoBedienscherm != null) infoBedienscherm.text = tekst;
+    }
+
+    void OnDestroy()
+    {
+        InfoTekst = "";
     }
 }

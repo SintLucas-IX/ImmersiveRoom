@@ -2,20 +2,26 @@
 
 Startproject (Unity) voor de **Immersive Room** van IX SintLucas: een ruimte met **4 wanden en 4 beamers**.
 Je bouwt een beleving in Unity; elke wand toont wat de camera voor die wand ziet. Een vijfde scherm is het
-**bedienscherm**: daarop zie je alle vier de wanden klein, plus in welke state de productie is.
+**bedienscherm**: daarop zie je alle vier de wanden naast elkaar, plus in welke state de productie is.
+
+**Je hebt de Immersive Room niet nodig om te werken.** Druk op je eigen laptop gewoon op **Play**: het Game-venster toont
+dan de vier wanden naast elkaar, precies zoals ze in de Immersive Room op de beamers komen (de **simulatie**).
+Alleen de echte test doe je in de Immersive Room zelf.
 
 ## Openen
 
 1. Open het project met **Unity 6000.3.28f1** (via Unity Hub: *Add project from disk*).
 2. De scene **ImmersiveRoom-Demo** opent vanzelf (`Assets/ImmersiveRoom/Scenes`).
-3. Druk op **Play**. Kies bovenin de **Game**-weergave het scherm: *Display 1* = bedienscherm, *Display 2 t/m 5* = wand 1 t/m 4.
+3. Druk op **Play**. Het **Game**-venster (*Display 1*) toont de vier wanden naast elkaar, van links naar rechts
+   **wand 4, 1, 2, 3**: zo lopen ze in elkaar over, zoals je om je heen kijkt. Eronder staat in welke state je bent.
+   Tip: maak het Game-venster breed (bv. *Free Aspect* of *16:9*) en klik erin, anders komen je toetsen niet aan.
 
 ## Hoe werkt het?
 
 | Onderdeel in de scene | Wat het doet |
 |---|---|
 | **Wanden (camera's)** | Vier camera's (`Wand_1` t/m `Wand_4`) in het midden van de kamer, elk kijkt naar één wand. Elke wand heeft een **Tekst** en een **Videoscherm** (staan uit). |
-| **Bedienscherm** | Laat de vier wanden klein zien en de **Info**: welke state, laatste toets, laatste NFC-code. |
+| *(bedienscherm)* | Hoef je niet zelf te maken: het staat er vanzelf in elke scene. De vier wanden naast elkaar en de **info**: welke state, laatste toets, laatste NFC-code. |
 | **Productie** | Het script **ProductieStates**: je verhaal of puzzel, in states. Plus de demo-inhoud, vloer, licht en geluid. |
 
 ### States: je storyboard
@@ -67,7 +73,7 @@ Elke wand toont dan een 3D-beeld voor een brilletje met **rood glas links**. Kie
 - **Focus Afstand**: op die afstand (in meter) ligt iets precies *op* de wand. Verder weg ligt achter de wand
   (rustig, de wand is een raam), dichterbij komt naar je toe (wow, maar vermoeiend als het te veel is).
 - **Helderheid** en **Gamma**: maak het beeld lichter als het door het brilletje te donker is.
-- Het bedienscherm blijft gewoon (zonder 3D).
+- Het bedienscherm toont hetzelfde 3D-beeld als de wanden (zonder brilletje zie je dan rood/blauw).
 - Elke wand wordt dan drie keer getekend: bij een zware scene kan het trager worden.
 
 **Zo wordt 3D mooi:**
@@ -92,14 +98,16 @@ sleep je video in **Video Clip** van de **Video Player**, en zet het scherm aan 
 
 Van bovenaf gezien, met de klok mee (links/rechts gezien vanaf de pc, de ruimte in kijkend):
 
-| Wand | In de ruimte | Camera | Game-weergave |
-|---|---|---|---|
-| 1 | de wand waar de pc tegenaan staat | `Wand_1` | Display 2 |
-| 2 | links | `Wand_2` | Display 3 |
-| 3 | achterwand (tegenover de pc) | `Wand_3` | Display 4 |
-| 4 | kleine wand rechts | `Wand_4` | Display 5 |
+| Wand | In de ruimte | Camera |
+|---|---|---|
+| 1 | de wand waar de pc tegenaan staat | `Wand_1` |
+| 2 | links | `Wand_2` |
+| 3 | achterwand (tegenover de pc) | `Wand_3` |
+| 4 | kleine wand rechts, met de ingang | `Wand_4` |
 
-Display 1 is het bedienscherm. In Unity hoef je verder niets te doen.
+In Unity hoef je verder niets te doen. **Simulatie of beamers?** In de Editor is het altijd de simulatie. Een build (`.exe`)
+kiest zelf: op de pc van de Immersive Room (5 schermen) gaat elke wand naar zijn beamer en is het eerste scherm het
+bedienscherm; op een laptop is het de simulatie. Forceren kan met de startoptie `-simulatie` of `-beamers`.
 
 De template kent de Immersive Room op school al: de maten (wand 1/3 3,12 m, wand 2/4 3,25 m, hoogte 2,70 m, ooghoogte 1,65 m),
 welke beamer welke wand is, en de kalibratie (25-11-2026). Die staan in `Assets/StreamingAssets/ImmersiveRoom/`. Elke wand krijgt
@@ -134,7 +142,8 @@ zelf blijven zoals ze zijn. Eén wand tegelijk krijgt een testbeeld, de andere z
 
 Studenten hoeven met F9, F11 en F12 niets te doen.
 
-**Starten met opties:** `ImmersiveRoom.exe -scene ImmersiveRoom-3D-Demo` opent meteen de 3D-demo; `-kalibratie` start meteen F9.
+**Starten met opties:** `ImmersiveRoom.exe -scene ImmersiveRoom-3D-Demo` opent meteen de 3D-demo; `-kalibratie` start meteen F9;
+`-kleurtest` start de kleurtest voor de 3D-brillen (F8); `-simulatie` of `-beamers` kiest de weergave.
 
 ## Je eigen scene uit een ander project (bv. je kermis of je Hygge-beleving)
 
@@ -151,7 +160,7 @@ Studenten hoeven met F9, F11 en F12 niets te doen.
 | Map | Inhoud |
 |---|---|
 | `Assets/ImmersiveRoom/` | **Van jou**: scenes, materialen, audio, video, en `Studenten/<Voornaam>` voor je eigen werk. |
-| `Assets/Systeem/` | **Niet aankomen**: scripts, bedienscherm, videoschermen. |
+| `Assets/Systeem/` | **Niet aankomen**: de scripts die de wanden, het bedienscherm, de beamers en de video's regelen. |
 
 ## Bronnen
 

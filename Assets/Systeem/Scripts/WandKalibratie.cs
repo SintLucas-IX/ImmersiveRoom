@@ -113,7 +113,9 @@ public class WandKalibratie : MonoBehaviour
     float herhaalVolgende;
     Sprite cirkel;
 
-    static bool InBuild => !Application.isEditor;
+    // Alleen met echte beamers (zie Modus): vervormen naar de beamers en kalibreren. De wandbeelden zelf zijn er altijd,
+    // ook in de simulatie (Editor, laptop): het bedienscherm toont ze daar naast elkaar.
+    static bool InBuild => Modus.Beamers;
     static string Map => Path.Combine(Environment.GetEnvironmentVariable("PUBLIC") ?? Application.persistentDataPath, "ImmersiveRoom");
     static string Pad => Path.Combine(Map, "wandkalibratie.json");
     // Standaard uit de template (Assets/StreamingAssets/ImmersiveRoom): de Immersive Room op school, gekalibreerd 25-11-2026
@@ -144,7 +146,7 @@ public class WandKalibratie : MonoBehaviour
     // Build gestart met -kalibratie (zie "Kalibratie starten.bat"): meteen palen op de hoeken en de kalibratie met content
     void Start()
     {
-        if (!InBuild) return;
+        if (Application.isEditor) return;
         var args = Environment.GetCommandLineArgs();
         // -scene <naam>: meteen een andere scene openen (bv. ImmersiveRoom-3D-Demo)
         int si = Array.IndexOf(args, "-scene");
@@ -155,7 +157,7 @@ public class WandKalibratie : MonoBehaviour
             else Debug.LogWarning("[WandKalibratie] Scene '" + args[si + 1] + "' staat niet in de build.");
         }
         if (Array.IndexOf(args, "-kleurtest") >= 0) { ZetKleurtest(true); return; }
-        if (Array.IndexOf(args, "-kalibratie") < 0) return;
+        if (Array.IndexOf(args, "-kalibratie") < 0 || !InBuild) return;
         GetComponent<HoekTest>()?.Toon(true);
         contentModus = true;
         BeginKalibratie();
@@ -165,14 +167,68 @@ public class WandKalibratie : MonoBehaviour
     {
         instantie = this;
         for (int i = 0; i < AantalWanden; i++) wanden[i] = new Wand();
-        if (!InBuild) return;
 
         Laad();
         MaakZwarteCameras();
-        for (int i = 0; i < AantalWanden; i++) MaakUitvoer(i);
+        for (int i = 0; i < AantalWanden; i++)
+        {
+            if (InBuild) MaakUitvoer(i);
+            else MaakBeeld(i);
+        }
         WandIndeling.SceneIngedeeld += BijSceneIngedeeld;
         WandIndeling.IndelingGewijzigd += ZetBeamers;
     }
+
+    // ---------- Voor andere scripts (bedienscherm, video, 3D, overgang) ----------
+
+    /// <summary>Het beeld van wand 1-4 zoals het op de wand komt (null als het er nog niet is).</summary>
+    public static Texture Wandbeeld(int wand) => instantie != null && wand >= 1 && wand <= AantalWanden ? instantie.wanden[wand - 1].beeld : null;
+
+    /// <summary>De camera van wand 1-4 in de huidige scene (null als de scene er geen heeft).</summary>
+    public static Camera WandCamera(int wand) => instantie != null && wand >= 1 && wand <= AantalWanden ? instantie.wanden[wand - 1].camera : null;
+
+    /// <summary>Welke wand (1-4) deze camera tekent, of 0 als het geen wandcamera is.</summary>
+    public static int WandVan(Camera cam)
+    {
+        if (instantie == null || cam == null) return 0;
+        for (int i = 0; i < AantalWanden; i++) if (instantie.wanden[i].camera == cam) return i + 1;
+        return 0;
+    }
+
+    /// <summary>Breedte gedeeld door hoogte van wand 1-4, uit de maten van de ruimte.</summary>
+    public static float WandVerhouding(int wand)
+    {
+        var r = instantie != null ? instantie.ruimte : new Ruimte();
+        return ((wand - 1) % 2 == 0 ? r.breedteWand1 : r.breedteWand2) / r.hoogte;
+    }
+
+    /// <summary>
+    /// Hoe licht alle wanden zijn: 1 = normaal, 0 = zwart. Gebruikt door de overgang (fade) tussen twee werelden.
+    /// Werkt op de beamers en op het bedienscherm.
+    /// </summary>
+    public static float Helderheid { get; set; } = 1f;
+
+    // Een wand die alleen de laag UI tekent (dus niet de 3D-wereld): bij een video op die wand, of als het 3D-brilletjesbeeld aan staat
+    readonly Dictionary<Camera, int> basisMasker = new Dictionary<Camera, int>();
+    readonly Dictionary<Camera, HashSet<string>> alleenUI = new Dictionary<Camera, HashSet<string>>();
+
+    /// <summary>
+    /// Laat een wandcamera alleen nog de teksten, video's en het 3D-brilletjesbeeld tekenen (laag UI) en niet de 3D-wereld.
+    /// 'reden' (bv. "video" of "3D") zorgt dat twee scripts dit los van elkaar aan en uit kunnen zetten.
+    /// </summary>
+    public static void ZetAlleenUI(Camera wand, string reden, bool aan)
+    {
+        if (instantie == null || wand == null) return;
+        var i = instantie;
+        if (!i.basisMasker.ContainsKey(wand)) i.basisMasker[wand] = wand.cullingMask | (1 << LaagUI);
+        if (!i.alleenUI.TryGetValue(wand, out var redenen)) i.alleenUI[wand] = redenen = new HashSet<string>();
+        if (aan) redenen.Add(reden); else redenen.Remove(reden);
+        wand.cullingMask = redenen.Count > 0 ? 1 << LaagUI : i.basisMasker[wand];
+    }
+
+    /// <summary>Waar als deze wandcamera om een bepaalde reden (bv. "video") alleen de laag UI tekent.</summary>
+    public static bool AlleenUI(Camera wand, string reden) =>
+        instantie != null && wand != null && instantie.alleenUI.TryGetValue(wand, out var r) && r.Contains(reden);
 
     void OnDestroy()
     {
@@ -228,10 +284,12 @@ public class WandKalibratie : MonoBehaviour
 
     // ---------- Opbouw ----------
 
-    // Elke beamer krijgt een camera die alleen zwart tekent; het wandbeeld komt er als canvas overheen
+    // Het bedienscherm (display 1) en elke beamer krijgen een camera die alleen zwart tekent; de beelden komen er als canvas overheen.
+    // In de simulatie alleen het eerste scherm: de andere schermen van een laptop blijven met rust.
     void MaakZwarteCameras()
     {
-        for (int d = 1; d < Display.displays.Length; d++)
+        int aantal = InBuild ? Display.displays.Length : 1;
+        for (int d = 0; d < aantal; d++)
         {
             var go = new GameObject("Zwart display " + (d + 1));
             go.transform.SetParent(transform, false);
@@ -287,7 +345,7 @@ public class WandKalibratie : MonoBehaviour
         w.beeld = new RenderTexture(breed, hoog, 24) { name = "Wandbeeld " + (i + 1) };
         w.beeld.Create();
         if (w.camera != null) w.camera.targetTexture = w.beeld;
-        w.uitvoerBeeld.texture = w.beeld;
+        if (w.uitvoerBeeld != null) w.uitvoerBeeld.texture = w.beeld;
         if (oud != null) { oud.Release(); Destroy(oud); }
         ZetCamera(i);
     }
@@ -369,12 +427,12 @@ public class WandKalibratie : MonoBehaviour
     }
 
     /// <summary>
-    /// Een canvas van een wand meetekenen in het wandbeeld (in de build). Geeft false in de Editor of als 'wand' geen wandcamera is.
+    /// Een canvas van een wand meetekenen in het wandbeeld. Geeft false als 'wand' geen wandcamera is.
     /// Kleinere 'afstand' = ervoor (testbeeld 0.4, teksten 0.5, 3D-beeld 0.6 meter).
     /// </summary>
     public static bool RegistreerCanvas(Canvas canvas, Camera wand, float afstand)
     {
-        if (instantie == null || !InBuild || canvas == null) return false;
+        if (instantie == null || canvas == null) return false;
         foreach (var w in instantie.wanden)
         {
             if (w.camera != wand) continue;
@@ -397,6 +455,12 @@ public class WandKalibratie : MonoBehaviour
             RenderSettings.ambientProbe = sh;
         }
         else DynamicGI.UpdateEnvironment();
+
+        // Camera's van een vorige scene zijn weg
+        var weg0 = new List<Camera>();
+        foreach (var kv in basisMasker) if (kv.Key == null) weg0.Add(kv.Key);
+        foreach (var c in weg0) { basisMasker.Remove(c); alleenUI.Remove(c); }
+        for (int i = 0; i < AantalWanden; i++) if (wanden[i].camera == null) wanden[i].camera = null;
 
         // Eerst de camera's: die tekenen voortaan naar het wandbeeld
         foreach (var kv in wandVan)
@@ -493,14 +557,14 @@ public class WandKalibratie : MonoBehaviour
         var tb = Keyboard.current;
         if (tb == null) return;
 
-        if (!Bezig && tb[KleurtestToets].wasPressedThisFrame && InBuild) { ZetKleurtest(kleurBord[0] == null); return; }
+        if (!Bezig && tb[KleurtestToets].wasPressedThisFrame) { ZetKleurtest(kleurBord[0] == null); return; }
 
         if (!Bezig)
         {
             bool f11 = tb[KalibratieToets].wasPressedThisFrame, f10 = tb[ContentToets].wasPressedThisFrame;
             if ((f11 || f10) && !WandIndeling.BezigMetInstellen)
             {
-                if (!InBuild) { Debug.Log("[WandKalibratie] Kalibreren (F9/F11) kan alleen in de build, niet in de Editor."); return; }
+                if (!InBuild) { ToonMelding("Simulatie: kalibreren (F9/F11) kan alleen met de beamers in de Immersive Room.", 4f); return; }
                 contentModus = f10;
                 BeginKalibratie();
             }
@@ -642,7 +706,7 @@ public class WandKalibratie : MonoBehaviour
         Vlak(go.transform, Color.black, Vector2.zero, Vector2.one);
         var kop = Tekst(go.transform, titel, 56, TextAnchor.MiddleCenter, new Vector2(0, 0.88f), new Vector2(1, 0.98f));
         kop.color = new Color(0.6f, 0.6f, 0.6f);
-        const int kolommen = 4, rijen = 3;
+        const int kolommen = 4;
         for (int k = 0; k < kleuren.Length; k++)
         {
             int kol = k % kolommen, rij = k / kolommen;
@@ -767,10 +831,16 @@ public class WandKalibratie : MonoBehaviour
     void LateUpdate()
     {
         // Canvassen in de wandbeelden elk frame op hun plek houden (Unity zet een canvas na een wisseling van modus zelf terug)
-        if (InBuild)
-            foreach (var wd in wanden)
-                foreach (var kv in wd.canvassen)
-                    if (kv.Key != null && kv.Key.isActiveAndEnabled) PlaatsCanvas(wd, kv.Key, kv.Value);
+        foreach (var wd in wanden)
+            foreach (var kv in wd.canvassen)
+                if (kv.Key != null && kv.Key.isActiveAndEnabled) PlaatsCanvas(wd, kv.Key, kv.Value);
+
+        // Helderheid (overgang tussen werelden) op de beamers; tijdens het kalibreren bepaalt de kalibratie de kleur
+        if (!Bezig)
+        {
+            float h = Mathf.Clamp01(Helderheid);
+            foreach (var wd in wanden) if (wd.uitvoerBeeld != null) wd.uitvoerBeeld.color = new Color(h, h, h, 1f);
+        }
 
         if (!Bezig) return;
         // Gekozen hoek knippert
