@@ -226,6 +226,50 @@ Studenten hoeven met F9, F11 en F12 niets te doen.
 **Starten met opties:** `ImmersiveRoom.exe -scene ImmersiveRoom-3D-Demo` opent meteen de 3D-demo; `-kalibratie` start meteen F9;
 `-kleurtest` start de kleurtest voor de 3D-brillen (F8); `-simulatie` of `-beamers` kiest de weergave.
 
+## Vive Tracker: waar is de bezoeker?
+
+In de Immersive Room hangen twee **HTC Vive Base Stations**. De bezoeker draagt een **Vive Tracker** aan een hoofdband;
+de tracker praat via een USB-dongle met de regie-pc. Het systeem leest de tracker uit via **SteamVR** (zonder bril).
+Op het bedienscherm staat rechts **Tracker: gevonden** met de plek, of **niet gevonden** met de reden.
+Zonder SteamVR of tracker (bv. op je laptop) loopt alles gewoon door.
+
+**In je eigen script:**
+
+```csharp
+if (Tracker.Gevonden)
+{
+    Vector3 plek = Tracker.Positie;   // in de 3D-wereld: x naar wand 2, z naar wand 1, y omhoog, vloer = 0
+    float hoogte = Tracker.VanafHoek.y;
+}
+```
+
+| | Wat |
+|---|---|
+| `Tracker.Gevonden` | `true` als de tracker nu gevolgd wordt |
+| `Tracker.Positie` | plek in de 3D-wereld (dezelfde assen als de wandcamera's, midden van de kamer = 0) |
+| `Tracker.VanafHoek` | meter vanaf de **hoek wand 1 / wand 2 op de vloer**: `x` = afstand tot wand 2, `y` = hoogte, `z` = afstand tot wand 1 |
+| `Tracker.Rotatie` | draaiing van de tracker |
+| `Tracker.Gekalibreerd` | `true` als de ruimte is ingemeten (F7) |
+
+**Inmeten (docent, eenmalig, F7).** Druk **F7** en volg het bedienscherm: leg de tracker plat op de vloer, tegen beide muren,
+in de hoek **wand 1 / wand 2** (het nulpunt) en druk **F7**; daarna in de hoek **wand 4 / wand 1** en in de hoek
+**wand 2 / wand 3**. Het resultaat (ook de gemeten breedte van wand 1 en 2) staat op het bedienscherm en wordt bewaard in
+`C:\Users\Public\ImmersiveRoom\trackerkalibratie.json`. **Esc** stopt het inmeten.
+
+**SteamVR klaarzetten op de regie-pc (docent, eenmalig):**
+
+1. Installeer **Steam** en daarin **SteamVR**. Steek de dongle in de pc, zet de tracker aan en koppel hem
+   (SteamVR → menu → *Devices* → *Pair Controller*). Zet de base stations aan.
+2. SteamVR wil normaal een bril. Zet dat uit: sluit SteamVR, open `C:\Program Files (x86)\Steam\config\steamvr.vrsettings`
+   en zet in het blok `"steamvr"`: `"requireHmd" : false,` `"forcedDriver" : "null",` `"activateMultipleDrivers" : true,`
+3. Zet de lege bril-driver aan: in
+   `C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\null\resources\settings\default.vrsettings`
+   bij `"driver_null"`: `"enable" : true`.
+4. Start SteamVR. Het bedienscherm moet nu **gevonden** tonen. Staat er *SteamVR wil een bril*, dan klopt stap 2 of 3 niet.
+
+SteamVR hoeft niet eerst te draaien: de productie zoekt elke 5 seconden opnieuw. Sluit je SteamVR af, dan loopt de
+productie gewoon door (status *SteamVR draait niet*).
+
 ## Je eigen scene uit een ander project (bv. je kermis of je Hygge-beleving)
 
 1. In je **eigen project**: klik in het **Project**-venster met de rechtermuisknop op je map
@@ -242,8 +286,10 @@ Studenten hoeven met F9, F11 en F12 niets te doen.
 | Map | Inhoud |
 |---|---|
 | `Assets/ImmersiveRoom/` | **Van jou**: scenes, materialen, audio, video, en `Studenten/<Voornaam>` voor je eigen werk. |
-| `Assets/Systeem/` | **Niet aankomen**: de scripts die de wanden, het bedienscherm, de beamers en de video's regelen. |
+| `Assets/Systeem/` | **Niet aankomen**: de scripts die de wanden, het bedienscherm, de beamers, de video's en de tracker regelen. |
 
 ## Bronnen
 
 Geluiden: CC0 (Kenney), zie `Assets/ImmersiveRoom/Audio/BRONNEN.md`.
+
+`openvr_api.dll` (voor de Vive Tracker): OpenVR SDK van Valve, BSD-licentie, zie `Assets/Systeem/Plugins/x86_64/openvr_api-LICENSE.txt`.

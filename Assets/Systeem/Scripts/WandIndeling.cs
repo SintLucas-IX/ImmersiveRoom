@@ -87,6 +87,7 @@ public class WandIndeling : MonoBehaviour
         go.AddComponent<WandKalibratie>();
         go.AddComponent<HoekTest>();
         go.AddComponent<Bedienscherm>();
+        go.AddComponent<Tracker>();
     }
 
     /// <summary>Na elke geladen scene: welke camera's en canvassen bij welke wand (1-4) horen.</summary>
