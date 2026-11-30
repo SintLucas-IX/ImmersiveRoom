@@ -24,6 +24,9 @@ public class WereldSfeer : MonoBehaviour
     [Tooltip("Achtergrondkleur van de wanden als 'Lucht' uit staat.")]
     public Color achtergrond = Color.black;
 
+    [Tooltip("Optioneel: een eigen lucht (Skybox-materiaal) voor deze wereld. Leeg = de lucht niet veranderen.")]
+    public Material luchtMateriaal;
+
     [Header("Mist")]
     public bool mist = false;
     public Color mistKleur = new Color(0.1f, 0.2f, 0.3f);
@@ -45,6 +48,8 @@ public class WereldSfeer : MonoBehaviour
 
     void OnEnable()
     {
+        if (luchtMateriaal != null) RenderSettings.skybox = luchtMateriaal;
+
         // Omgevingslicht
         if (lichtVanDeLucht) RenderSettings.ambientMode = AmbientMode.Skybox;
         else
