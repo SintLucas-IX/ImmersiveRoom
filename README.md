@@ -190,7 +190,12 @@ In Unity hoef je verder niets te doen. **Simulatie of beamers?** In de Editor is
 kiest zelf: op de pc van de Immersive Room (5 schermen) gaat elke wand naar zijn beamer en is het eerste scherm het
 bedienscherm; op een laptop is het de simulatie. Forceren kan met de startoptie `-simulatie` of `-beamers`.
 
-De template kent de Immersive Room op school al: de maten (wand 1/3 3,12 m, wand 2/4 3,25 m, hoogte 2,70 m, ooghoogte 1,65 m),
+**De ingang (wand 4).** Wand 4 is als muur maar 2,36 m breed; links ervan (naast wand 3) zit de ingang. De beamer van wand 4
+schijnt wel over de hele breedte (3,25 m, zodat wand 4 netjes aansluit op wand 3), maar het stuk van de ingang blijft altijd
+zwart, ook op het bedienscherm. Zet dus niets belangrijks in het linkerdeel van wand 4. In de video van wand 4 (1300 × 1080) is
+dat de linker **356 pixels**. De breedte van de muur staat in `wandkalibratie.json` bij `ruimte` → `breedteWand4` (0 = geen ingang).
+
+De template kent de Immersive Room op school al: de maten (wand 1/3 3,12 m, wand 2/4 3,25 m, muur wand 4 2,36 m, hoogte 2,70 m, ooghoogte 1,65 m),
 welke beamer welke wand is, en de kalibratie (25-11-2026). Die staan in `Assets/StreamingAssets/ImmersiveRoom/`. Elke wand krijgt
 daarmee precies het stuk van de virtuele wereld dat je vanuit het midden van de ruimte door die wand zou zien, zodat objecten
 naadloos over de hoeken lopen. Een build start daar meteen mee.
@@ -250,11 +255,22 @@ if (Tracker.Gevonden)
 | `Tracker.VanafHoek` | meter vanaf de **hoek wand 1 / wand 2 op de vloer**: `x` = afstand tot wand 2, `y` = hoogte, `z` = afstand tot wand 1 |
 | `Tracker.Rotatie` | draaiing van de tracker |
 | `Tracker.Gekalibreerd` | `true` als de ruimte is ingemeten (F7) |
+| `Tracker.Links`, `Tracker.Rechts` | de controllers (bv. Valve Index), elk met `.Gevonden`, `.Positie`, `.VanafHoek` en `.Rotatie` |
 
-**Inmeten (docent, eenmalig, F7).** Druk **F7** en volg het bedienscherm: leg de tracker plat op de vloer, tegen beide muren,
-in de hoek **wand 1 / wand 2** (het nulpunt) en druk **F7**; daarna in de hoek **wand 4 / wand 1** en in de hoek
-**wand 2 / wand 3**. Het resultaat (ook de gemeten breedte van wand 1 en 2) staat op het bedienscherm en wordt bewaard in
+**Controllers.** Twee controllers (bv. Valve Index) worden ook gevolgd, als ze aan staan en in SteamVR gekoppeld zijn
+(elke controller een eigen dongle). Het bedienscherm toont onder **Controllers** per hand: gevonden (met de plek), *ziet de
+base stations niet*, of *niet gevonden*. Voorbeeld: `if (Tracker.Rechts.Gevonden) { Vector3 hand = Tracker.Rechts.Positie; }`
+
+**Inmeten (docent, eenmalig, F7).** Druk **F7** en volg het bedienscherm. Leg de tracker telkens plat op de vloer en druk
+**F7**: (1) in de hoek **wand 4 / wand 1**, tegen beide muren; (2) in de hoek **wand 2 / wand 3**, tegen beide muren;
+(3) ongeveer **halverwege wand 2**, tegen de muur. Het nulpunt (hoek wand 1 / wand 2) rekent het systeem zelf uit: daarboven
+hangt een base station, dat niet recht naar beneden kijkt. Het resultaat (ook de gemeten breedte van wand 1 en 2) staat op het
+bedienscherm en wordt bewaard in
 `C:\Users\Public\ImmersiveRoom\trackerkalibratie.json`. **Esc** stopt het inmeten.
+Leg de tracker met het lampje naar boven. SteamVR meet het midden van de onderkant; dat ligt een straal (Vive Tracker 5 cm,
+Tracker 3.0 3,75 cm) van beide muren af, en daar rekent het systeem zelf mee. Het bedienscherm toont tijdens het inmeten of de
+tracker gevolgd wordt. Net neergelegd ziet hij de base stations soms even niet: na F7 wacht het systeem tot 10 seconden.
+Ga zelf niet tussen de tracker en de base stations staan.
 
 **SteamVR klaarzetten op de regie-pc (docent, eenmalig):**
 

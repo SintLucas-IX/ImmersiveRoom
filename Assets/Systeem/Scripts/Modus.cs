@@ -16,6 +16,11 @@ public static class Modus
 
     static bool? beamers;
 
+    // De productie moet doorlopen als de bediener een ander venster aanklikt (bv. SteamVR): anders bevriezen de beamers,
+    // en schiet SteamVR de productie bij het afsluiten af omdat die niet meer reageert.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void DoorlopenOpDeAchtergrond() => Application.runInBackground = true;
+
     /// <summary>Waar als de wanden naar echte beamers gaan (alleen in een build).</summary>
     public static bool Beamers
     {

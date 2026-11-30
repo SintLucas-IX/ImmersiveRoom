@@ -66,6 +66,7 @@ public class WandKalibratie : MonoBehaviour
     {
         public float breedteWand1 = 3.12f;   // wand 1 en 3 (dus ook de afstand tussen wand 2 en 4)
         public float breedteWand2 = 3.25f;   // wand 2 en 4 (dus ook de afstand tussen wand 1 en 3)
+        public float breedteWand4 = 2.36f;   // echte muur van wand 4; links ervan (naast wand 3) is de ingang: daar blijft de beamer zwart (0 = geen ingang)
         public float hoogte = 2.70f;         // hoogte van het beeld op de wand
         public float ooghoogte = 1.65f;      // ogen van de kijker: gemiddelde Nederlander 15-50 jaar (± 1,75 m lang)
         public float kijkpuntNaarWand1 = 0f; // kijker vanuit het midden richting wand 1 (meter)
@@ -135,6 +136,19 @@ public class WandKalibratie : MonoBehaviour
         float sx = (h == 0 || h == 1) ? 1 : -1, sz = (h == 0 || h == 3) ? 1 : -1;
         var r = instantie != null ? instantie.ruimte : new Ruimte();
         return new Vector2(sx * r.breedteWand1 / 2 - r.kijkpuntNaarWand2, sz * r.breedteWand2 / 2 - r.kijkpuntNaarWand1);
+    }
+
+    /// <summary>
+    /// Deel van wand 4 (0-1, vanaf links gezien) dat de ingang is en altijd zwart blijft: (breedte wand 2 - breedte wand 4) / breedte wand 2.
+    /// </summary>
+    public static float IngangDeel
+    {
+        get
+        {
+            var r = instantie != null ? instantie.ruimte : new Ruimte();
+            if (r.breedteWand4 <= 0f || r.breedteWand4 >= r.breedteWand2) return 0f;
+            return (r.breedteWand2 - r.breedteWand4) / r.breedteWand2;
+        }
     }
 
     /// <summary>Hoogte van het beeld op de wand en de ooghoogte (meter).</summary>
@@ -255,7 +269,8 @@ public class WandKalibratie : MonoBehaviour
             if (r != null && r.breedteWand1 > 0.5f && r.breedteWand2 > 0.5f && r.hoogte > 0.5f && r.ooghoogte > 0.1f && r.ooghoogte < r.hoogte)
                 ruimte = r;
             Debug.Log("[WandKalibratie] Ruimte: wand 1 en 3 " + ruimte.breedteWand1 + " m, wand 2 en 4 " + ruimte.breedteWand2 + " m, hoogte " +
-                      ruimte.hoogte + " m, ooghoogte " + ruimte.ooghoogte + " m");
+                      ruimte.hoogte + " m, ooghoogte " + ruimte.ooghoogte + " m, muur wand 4 " + ruimte.breedteWand4 + " m (ingang zwart: " +
+                      (IngangDeel * 100f).ToString("0") + " % links)");
             Debug.Log("[WandKalibratie] Geladen uit " + pad + " (ingesteld " + b.ingesteldOp + ")");
         }
         catch (Exception e)
@@ -511,6 +526,8 @@ public class WandKalibratie : MonoBehaviour
         var w = wanden[i];
         var beamer = new Vector2[4];
         for (int k = 0; k < 4; k++) beamer[k] = w.instelling.Hoek(k);
+        // Wand 4: het stuk van de ingang blijft zwart (het wandbeeld loopt wel over de hele breedte, zodat het aansluit op wand 3)
+        w.warp.SetFloat("_ZwartLinks", i == 3 ? IngangDeel : 0f);
         if (Homografie(beamer, BeeldHoek, out var h)) w.warp.SetMatrix("_H", h);
         else Debug.LogWarning("[WandKalibratie] Hoeken van wand " + (i + 1) + " liggen op één lijn; vorige vervorming blijft.");
     }
@@ -1036,6 +1053,12 @@ public class WandKalibratie : MonoBehaviour
     }
 
     // ---------- Bedienscherm ----------
+
+    /// <summary>Korte melding op het bedienscherm (ook voor andere scripts, bv. Anaglyph3D). Alleen in de build.</summary>
+    public static void Melding(string tekst, float seconden)
+    {
+        if (instantie != null && InBuild && !Bezig) instantie.ToonMelding(tekst, seconden);
+    }
 
     void ToonMelding(string tekst, float seconden)
     {

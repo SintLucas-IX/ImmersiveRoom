@@ -14,9 +14,10 @@ using UnityEngine.InputSystem;
 ///   Tracker.Positie     plek in de 3D-wereld (zoals de wandcamera's: x naar wand 2, z naar wand 1, y omhoog, vloer = 0)
 ///   Tracker.VanafHoek   meter vanaf de hoek wand 1 / wand 2 op de vloer: x = afstand tot wand 2, y = hoogte, z = afstand tot wand 1
 ///   Tracker.Rotatie     draaiing van de tracker
+///   Tracker.Links / Tracker.Rechts   de controllers (bv. Valve Index): .Gevonden, .Positie, .VanafHoek, .Rotatie
 /// Zonder SteamVR, zonder tracker of zonder base stations is Gevonden gewoon false: de productie loopt door.
 ///
-/// Kalibreren (F7, eenmalig per ruimte): leg de tracker plat op de vloer in drie hoeken en druk telkens op F7.
+/// Kalibreren (F7, eenmalig per ruimte): leg de tracker plat op de vloer in hoek 4/1, hoek 2/3 en halverwege wand 2, telkens F7.
 /// Bewaard in C:\Users\Public\ImmersiveRoom\trackerkalibratie.json. Levert ook de gemeten maten van de ruimte op.
 /// Zonder kalibratie is Gevonden wel true, maar zijn Positie en VanafHoek niet betrouwbaar (Gekalibreerd = false).
 /// </summary>
@@ -42,7 +43,13 @@ public class Tracker : MonoBehaviour
 
     const Key KalibratieToets = Key.F7;
     const float OpnieuwProberen = 5f;       // seconden tussen pogingen om SteamVR te vinden
-    const float HoekMarge = 0.035f;         // midden van de tracker (Ø 7 cm) tot de muren als hij in de hoek ligt
+    const float MeetDuur = 1f;              // seconden meten (gemiddelde) per hoek
+    const float MeetGeduld = 10f;           // zo lang mag de tracker tijdens het meten kwijt zijn (bv. net neergelegd)
+
+    // SteamVR geeft het midden van de onderkant van de tracker (de schroefdraad). Ligt hij plat in de hoek, dan zit dat punt
+    // een straal van beide muren af. Vive Tracker (2017/2018): Ø 10 cm. Vive Tracker 3.0: ± 7,5 cm.
+    float Straal => model.Contains("3_0") ? 0.0375f : 0.05f;
+    string model = "";
 
     static Kalibratie kalibratie;
     static string Map => Path.Combine(Environment.GetEnvironmentVariable("PUBLIC") ?? Application.persistentDataPath, "ImmersiveRoom");
@@ -58,6 +65,8 @@ public class Tracker : MonoBehaviour
         public float gemetenWand1; // gemeten breedte van wand 1 (meter)
         public float gemetenWand2; // gemeten breedte van wand 2 (meter)
         public string tracker;     // serienummer van de tracker bij het kalibreren
+        public string model;       // soort tracker (SteamVR-rendermodel)
+        public float straal;       // afstand midden tracker tot de muren in de hoek (meter)
         public string ingesteldOp;
         public string pc;
     }
@@ -69,6 +78,7 @@ public class Tracker : MonoBehaviour
     IntPtr systeem;                      // functietabel van IVRSystem
     PoseFunctie leesPoses;
     KlasseFunctie leesKlasse;
+    KlasseFunctie leesRol;               // GetControllerRoleForTrackedDeviceIndex: zelfde vorm (apparaat in, getal uit)
     TekstFunctie leesTekst;
     EventFunctie volgendEvent;
     readonly Pose[] poses = new Pose[64];
@@ -78,7 +88,14 @@ public class Tracker : MonoBehaviour
 
     // ---------- Kalibreren ----------
 
-    static readonly string[] HoekNaam = { "hoek wand 1 / wand 2 (nulpunt)", "hoek wand 4 / wand 1", "hoek wand 2 / wand 3" };
+    // Niet in de hoek wand 1 / wand 2 (het nulpunt): daarboven hangt een base station, dat niet recht naar beneden kijkt.
+    // Het nulpunt wordt uitgerekend uit deze drie plekken.
+    static readonly string[] HoekNaam =
+    {
+        "hoek wand 4 / wand 1, tegen beide muren",
+        "hoek wand 2 / wand 3, tegen beide muren",
+        "midden van wand 2 (ongeveer halverwege), tegen de muur",
+    };
     int kalibratieStap = -1;             // -1 = niet bezig
     readonly Vector3[] gemeten = new Vector3[3];
     Vector3 som; int aantal; float meetTot;
@@ -134,6 +151,7 @@ public class Tracker : MonoBehaviour
             if (systeem == IntPtr.Zero || fout != 0) { OpenVR.VR_ShutdownInternal(); Status = "SteamVR geeft fout " + fout; return; }
             leesPoses = Functie<PoseFunctie>(11);
             leesKlasse = Functie<KlasseFunctie>(20);
+            leesRol = Functie<KlasseFunctie>(19);
             leesTekst = Functie<TekstFunctie>(28);
             volgendEvent = Functie<EventFunctie>(30);
             verbonden = true;
@@ -161,6 +179,7 @@ public class Tracker : MonoBehaviour
             Debug.Log("[Tracker] Losgekoppeld van SteamVR: " + reden);
         }
         verbonden = false; Gevonden = false; systeem = IntPtr.Zero;
+        LeegControllers();
         Status = reden;
         volgendePoging = Time.unscaledTime + OpnieuwProberen;
     }
@@ -171,12 +190,21 @@ public class Tracker : MonoBehaviour
         var ev = new VrEvent();
         uint grootte = (uint)Marshal.SizeOf<VrEvent>();
         while (volgendEvent(ref ev, grootte))
-            if (ev.type == 700 /* VREvent_Quit */) { Verbreek("SteamVR is afgesloten"); return; }
+            if (ev.type == 700 /* VREvent_Quit */)
+            {
+                // Meteen loslaten: anders schiet SteamVR na 5 seconden de hele productie af. Daarna niet te snel opnieuw verbinden.
+                Verbreek("SteamVR is afgesloten");
+                volgendePoging = Time.unscaledTime + 15f;
+                return;
+            }
 
         // Ruwe posities (zonder SteamVR-kamerinstelling): de kalibratie hieronder bepaalt waar de ruimte ligt
         leesPoses(2 /* RawAndUncalibrated */, 0f, poses, (uint)poses.Length);
 
-        if (trackerIndex < 0 || Time.unscaledTime >= trackerZoeken)
+        bool zoeken = Time.unscaledTime >= trackerZoeken;
+        LeesControllers(zoeken);
+
+        if (trackerIndex < 0 || zoeken)
         {
             trackerZoeken = Time.unscaledTime + 1f;
             int gevonden = -1;
@@ -186,7 +214,8 @@ public class Tracker : MonoBehaviour
             {
                 trackerIndex = gevonden;
                 serienummer = gevonden >= 0 ? Eigenschap((uint)gevonden, 1002 /* SerialNumber */) : "";
-                if (gevonden >= 0) Debug.Log("[Tracker] Tracker gevonden: " + serienummer);
+                model = gevonden >= 0 ? Eigenschap((uint)gevonden, 1003 /* RenderModelName */) : "";
+                if (gevonden >= 0) Debug.Log("[Tracker] Tracker gevonden: " + serienummer + " (" + model + ", straal " + Straal + " m)");
             }
         }
 
@@ -197,18 +226,86 @@ public class Tracker : MonoBehaviour
         Omzetten(p.matrix, out ruwePositie, out ruweRotatie);
         Gevonden = true;
         Status = "gevonden (" + serienummer + ")";
+        NaarWereld(ruwePositie, ruweRotatie, out var vanafHoek, out var positie, out var rotatie);
+        VanafHoek = vanafHoek; Positie = positie; Rotatie = rotatie;
+    }
+
+    // Ruwe SteamVR-pose naar de ruimte (na kalibratie); zonder kalibratie de ruwe waarden
+    static void NaarWereld(Vector3 ruw, Quaternion ruwRot, out Vector3 vanafHoek, out Vector3 positie, out Quaternion rotatie)
+    {
+        if (kalibratie == null) { vanafHoek = ruw; positie = ruw; rotatie = ruwRot; return; }
+        vanafHoek = NaarHoek(ruw);
+        var hoek = WandKalibratie.HoekPlek(0);   // hoek wand 1 / wand 2 vanaf de kijker (x naar wand 2, z naar wand 1)
+        positie = new Vector3(hoek.x - vanafHoek.x, vanafHoek.y, hoek.y - vanafHoek.z);
+        rotatie = Quaternion.Inverse(Quaternion.LookRotation(-kalibratie.langsWand2, kalibratie.omhoog)) * ruwRot;
+    }
+
+    // ---------- Controllers (bv. Valve Index) ----------
+
+    /// <summary>Een controller in de hand van de bezoeker (0 = links, 1 = rechts).</summary>
+    public class Controller
+    {
+        public bool Gevonden;           // aan, gekoppeld en gevolgd door de base stations
+        public bool Verbonden;          // aan en gekoppeld (maar misschien niet zichtbaar voor de base stations)
+        public Vector3 Positie;         // in de 3D-wereld, net als Tracker.Positie
+        public Vector3 VanafHoek;       // meter vanaf de hoek wand 1 / wand 2, net als Tracker.VanafHoek
+        public Quaternion Rotatie = Quaternion.identity;
+        public string Naam = "";        // soort controller, bv. "Knuckles" (Valve Index)
+        internal int index = -1;
+    }
+
+    /// <summary>Linker controller (bv. Valve Index). Gebruik: if (Tracker.Links.Gevonden) { var plek = Tracker.Links.Positie; }</summary>
+    public static Controller Links { get; } = new Controller();
+    /// <summary>Rechter controller.</summary>
+    public static Controller Rechts { get; } = new Controller();
+
+    void LeesControllers(bool zoeken)
+    {
+        if (zoeken)
+        {
+            Links.index = Rechts.index = -1;
+            int los = -1;   // controller zonder links/rechts (dan krijgt hij de vrije hand)
+            for (int i = 0; i < poses.Length; i++)
+            {
+                if (poses[i].verbonden == 0 || leesKlasse((uint)i) != 2 /* Controller */) continue;
+                int rol = leesRol((uint)i);   // 1 = linkerhand, 2 = rechterhand
+                if (rol == 1 && Links.index < 0) Links.index = i;
+                else if (rol == 2 && Rechts.index < 0) Rechts.index = i;
+                else if (los < 0) los = i;
+            }
+            if (los >= 0) { if (Links.index < 0) Links.index = los; else if (Rechts.index < 0) Rechts.index = los; }
+            foreach (var c in new[] { Links, Rechts })
+            {
+                string naam = c.index >= 0 ? Eigenschap((uint)c.index, 1001 /* ModelNumber */) : "";
+                if (naam != c.Naam && naam != "") Debug.Log("[Tracker] Controller " + (c == Links ? "links" : "rechts") + ": " + naam);
+                c.Naam = naam;
+            }
+        }
+        foreach (var c in new[] { Links, Rechts })
+        {
+            c.Verbonden = c.index >= 0 && poses[c.index].verbonden != 0;
+            c.Gevonden = c.Verbonden && poses[c.index].geldig != 0;
+            if (!c.Gevonden) continue;
+            Omzetten(poses[c.index].matrix, out var ruw, out var ruwRot);
+            NaarWereld(ruw, ruwRot, out c.VanafHoek, out c.Positie, out c.Rotatie);
+        }
+    }
+
+    static void LeegControllers()
+    {
+        foreach (var c in new[] { Links, Rechts }) { c.Gevonden = c.Verbonden = false; c.index = -1; }
+    }
+
+    string ControllerTekst(Controller c, string hand)
+    {
+        string s = "\n  " + hand + ": ";
+        if (!c.Verbonden) return s + "niet gevonden <color=#999999>(aan? gekoppeld?)</color>";
+        if (!c.Gevonden) return s + "<color=#FF9900>ziet de base stations niet</color>";
+        s += "<color=#7CFC00>gevonden</color>";
         if (kalibratie != null)
-        {
-            VanafHoek = NaarHoek(ruwePositie);
-            var hoek = WandKalibratie.HoekPlek(0);   // hoek wand 1 / wand 2 vanaf de kijker (x naar wand 2, z naar wand 1)
-            Positie = new Vector3(hoek.x - VanafHoek.x, VanafHoek.y, hoek.y - VanafHoek.z);
-            var naarWereld = Quaternion.Inverse(Quaternion.LookRotation(-kalibratie.langsWand2, kalibratie.omhoog));
-            Rotatie = naarWereld * ruweRotatie;
-        }
-        else
-        {
-            VanafHoek = ruwePositie; Positie = ruwePositie; Rotatie = ruweRotatie;
-        }
+            s += "  " + c.VanafHoek.z.ToString("0.00") + " m van wand 1, " + c.VanafHoek.x.ToString("0.00") + " m van wand 2, hoogte " +
+                 c.VanafHoek.y.ToString("0.00") + " m";
+        return s;
     }
 
     string Eigenschap(uint apparaat, int eigenschap)
@@ -239,27 +336,43 @@ public class Tracker : MonoBehaviour
 
     void KalibratieToetsIngedrukt()
     {
-        if (!Gevonden) { Meld("Tracker kalibreren kan niet: " + Status + ".", 5f); return; }
         if (aantal > 0) return;   // nog aan het meten
-        if (kalibratieStap < 0) { kalibratieStap = 0; return; }
-        // Een seconde lang meten en het gemiddelde nemen (de tracker ligt stil)
-        som = Vector3.zero; aantal = 1; meetTot = Time.unscaledTime + 1f;
+        if (kalibratieStap < 0)
+        {
+            if (!verbonden || trackerIndex < 0) { Meld("Tracker kalibreren kan niet: " + Status + ".", 5f); return; }
+            kalibratieStap = 0; return;
+        }
+        // Meten: alleen momenten waarop de tracker gevolgd wordt tellen mee; een seconde lang, gemiddelde (de tracker ligt stil).
+        // Net neergelegd ziet hij de base stations soms even niet: dan wachten we (max. MeetGeduld seconden).
+        som = Vector3.zero; aantal = 1; meetTot = Time.unscaledTime + MeetGeduld; goedeTijd = 0f;
     }
+
+    float goedeTijd;   // seconden dat de tracker tijdens dit meten gevolgd werd
 
     void Meet()
     {
-        if (!Gevonden) { aantal = 0; Meld("Tracker kwijt tijdens het meten: probeer opnieuw (F7).", 5f); return; }
+        if (!Gevonden)
+        {
+            if (Time.unscaledTime < meetTot) return;   // nog even wachten
+            aantal = 0;
+            Meld("Tracker ziet de base stations niet in deze hoek. Zie de tip hieronder; daarna opnieuw F7.", 10f);
+            return;
+        }
         som += ruwePositie; aantal++;
-        if (Time.unscaledTime < meetTot) return;
+        goedeTijd += Time.unscaledDeltaTime;
+        if (goedeTijd < MeetDuur) return;
         gemeten[kalibratieStap] = som / (aantal - 1);
+        Debug.Log("[Tracker] " + HoekNaam[kalibratieStap] + ": " + gemeten[kalibratieStap].ToString("F3") + " (" + (aantal - 1) + " metingen)");
         aantal = 0;
         kalibratieStap++;
         if (kalibratieStap < 3) return;
         kalibratieStap = -1;
         string fout;
-        var k = Bereken(gemeten[0], gemeten[1], gemeten[2], out fout);
+        var k = Bereken(gemeten[0], gemeten[1], gemeten[2], Straal, out fout);
         if (k == null) { Meld("Tracker kalibreren mislukt: " + fout + " Opnieuw: F7.", 8f); return; }
         k.tracker = serienummer;
+        k.model = model;
+        k.straal = Straal;
         k.ingesteldOp = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
         k.pc = Environment.MachineName;
         kalibratie = k;
@@ -267,27 +380,39 @@ public class Tracker : MonoBehaviour
         Meld("Tracker gekalibreerd. Gemeten: wand 1 = " + k.gemetenWand1.ToString("0.00") + " m, wand 2 = " + k.gemetenWand2.ToString("0.00") + " m.", 10f);
     }
 
-    /// <summary>Uit drie hoekpunten op de vloer: het nulpunt, de richtingen en de maten van de ruimte.</summary>
-    static Kalibratie Bereken(Vector3 hoek12, Vector3 hoek41, Vector3 hoek23, out string fout)
+    /// <summary>
+    /// Uit drie plekken op de vloer (hoek 4/1, hoek 2/3, ergens tegen wand 2): het nulpunt (hoek 1/2), de richtingen en de maten.
+    /// Het midden van de tracker ligt steeds een straal van de muur(en) af; dat rekenen we terug.
+    /// </summary>
+    static Kalibratie Bereken(Vector3 hoek41, Vector3 hoek23, Vector3 opWand2, float straal, out string fout)
     {
         fout = "";
-        Vector3 langs1 = hoek41 - hoek12, langs2 = hoek23 - hoek12;
-        if (langs1.magnitude < 1f || langs2.magnitude < 1f) { fout = "de hoeken liggen te dicht bij elkaar."; return null; }
-        var omhoog = Vector3.Cross(langs2, langs1).normalized;   // loodrecht op de vloer
-        if (omhoog.y < 0.8f) { fout = "de vloer staat scheef of de hoeken zijn in de verkeerde volgorde gemeten."; return null; }
-        float hoekTussen = Vector3.Angle(langs1, langs2);
-        if (Mathf.Abs(hoekTussen - 90f) > 10f) { fout = "de wanden staan niet haaks (" + hoekTussen.ToString("0") + " graden)."; return null; }
+        if ((hoek23 - hoek41).magnitude < 2f) { fout = "de twee hoeken liggen te dicht bij elkaar."; return null; }
+        if ((hoek23 - opWand2).magnitude < 0.5f) { fout = "het punt op wand 2 ligt te dicht bij hoek 2/3: kies het midden van wand 2."; return null; }
 
-        var a = langs1.normalized;
-        var b = Vector3.Cross(a, omhoog).normalized;   // langs wand 2, precies haaks op wand 1
-        // De tracker ligt met zijn midden een stukje van de muren: dat stukje terugrekenen
-        return new Kalibratie
+        var omhoog = Vector3.Cross(hoek23 - hoek41, opWand2 - hoek41).normalized;   // loodrecht op de vloer
+        if (omhoog.y < 0) omhoog = -omhoog;
+        if (omhoog.y < 0.95f) { fout = "de drie plekken liggen niet vlak op de vloer, of het punt op wand 2 ligt niet tegen wand 2."; return null; }
+
+        // Wand 2 loopt door het punt op wand 2 en hoek 2/3 (beide een straal van wand 2 af), richting wand 3
+        var b = Vector3.ProjectOnPlane(hoek23 - opWand2, omhoog).normalized;
+        var a = Vector3.Cross(omhoog, b).normalized;                                  // langs wand 1, van wand 2 naar wand 4
+        if (Vector3.Dot(hoek41 - opWand2, a) < 0) { fout = "de plekken zijn in de verkeerde volgorde gemeten (eerst 4/1, dan 2/3, dan wand 2)."; return null; }
+
+        // Het midden van de tracker als hij in de hoek 1/2 had gelegen: op de lijn van wand 2, even ver van wand 1 als hoek 4/1
+        var nul = opWand2 + b * Vector3.Dot(hoek41 - opWand2, b);
+        nul -= omhoog * Vector3.Dot(nul - hoek41, omhoog);                             // op de vloer
+
+        var k = new Kalibratie
         {
-            hoek = hoek12 - a * HoekMarge - b * HoekMarge,
+            hoek = nul - a * straal - b * straal,
             langsWand1 = a, omhoog = omhoog, langsWand2 = b,
-            gemetenWand1 = Vector3.Dot(langs1, a) + 2 * HoekMarge,
-            gemetenWand2 = Vector3.Dot(langs2, b) + 2 * HoekMarge,
+            gemetenWand1 = Vector3.Dot(hoek41 - nul, a) + 2 * straal,
+            gemetenWand2 = Vector3.Dot(hoek23 - nul, b) + 2 * straal,
         };
+        if (k.gemetenWand1 < 1.5f || k.gemetenWand1 > 10f || k.gemetenWand2 < 1.5f || k.gemetenWand2 > 10f)
+        { fout = "de gemeten maten kloppen niet (wand 1 " + k.gemetenWand1.ToString("0.00") + " m, wand 2 " + k.gemetenWand2.ToString("0.00") + " m)."; return null; }
+        return k;
     }
 
     void Laad()
@@ -324,10 +449,20 @@ public class Tracker : MonoBehaviour
         else if (kalibratie == null) sb.Append("<color=#7CFC00>gevonden</color>, nog niet gekalibreerd: druk F7");
         else sb.Append("<color=#7CFC00>gevonden</color>\n  " + VanafHoek.z.ToString("0.00") + " m van wand 1, " + VanafHoek.x.ToString("0.00") +
                        " m van wand 2, hoogte " + VanafHoek.y.ToString("0.00") + " m");
+        if (verbonden)
+        {
+            string soort = Links.Naam != "" ? Links.Naam : Rechts.Naam;
+            sb.Append("\n\n<b>Controllers</b>" + (soort != "" ? " <color=#999999>(" + soort + ")</color>" : "") + ":");
+            sb.Append(ControllerTekst(Links, "links"));
+            sb.Append(ControllerTekst(Rechts, "rechts"));
+        }
         if (kalibratieStap >= 0)
         {
-            sb.Append("\n\n<color=#FFD700><b>Tracker kalibreren (" + (kalibratieStap + 1) + " van 3)</b>\nLeg de tracker plat op de vloer in de\n" +
-                      HoekNaam[kalibratieStap] + ", tegen beide muren,\nen druk op F7." + (aantal > 0 ? "  Meten..." : "") + "\nEsc = stoppen</color>");
+            sb.Append("\n\n<color=#FFD700><b>Tracker kalibreren (" + (kalibratieStap + 1) + " van 3)</b>\nLeg de tracker plat op de vloer (lampje boven), in de\n" +
+                      HoekNaam[kalibratieStap] + ",\nen druk op F7." +
+                      (aantal > 0 ? (Gevonden ? "  Meten..." : "  Wachten tot de tracker de base stations ziet...") : "") +
+                      "\nNu: " + (Gevonden ? "tracker wordt gevolgd" : "<color=#FF6060>tracker ziet de base stations niet</color>") +
+                      "\nTip: sta niet tussen de tracker en de base stations.\nEsc = stoppen</color>");
         }
         if (Time.unscaledTime < meldingTot) sb.Append("\n\n<color=#FFD700>" + melding + "</color>");
         return sb.ToString();
@@ -360,7 +495,7 @@ public class Tracker : MonoBehaviour
     {
         public uint type, apparaat;
         public float leeftijd;
-        public ulong d0, d1, d2, d3;
+        public ulong d0, d1, d2, d3;   // IVRSystem_019 verwacht 48 bytes (gemeten 30-11-2026: 64 bytes geeft geen enkel bericht)
     }
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]

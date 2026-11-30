@@ -23,6 +23,7 @@ Shader "Systeem/WandWarp"
 
             sampler2D _MainTex;
             float4x4 _H;
+            float _ZwartLinks;   // deel van het wandbeeld (vanaf links) dat zwart blijft, bv. een ingang
 
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
@@ -42,6 +43,7 @@ Shader "Systeem/WandWarp"
                 if (p.z <= 0) return fixed4(0, 0, 0, 1);
                 float2 uv = p.xy / p.z;
                 if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return fixed4(0, 0, 0, 1);
+                if (uv.x < _ZwartLinks) return fixed4(0, 0, 0, 1);   // ingang (wand 4): altijd zwart
                 fixed4 c = tex2Dlod(_MainTex, float4(uv, 0, 0));
                 return fixed4(c.rgb * i.color.rgb, 1);
             }

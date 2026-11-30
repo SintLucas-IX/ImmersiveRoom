@@ -19,7 +19,7 @@ public class Bedienscherm : MonoBehaviour
         "Wand 1 - bij de pc",
         "Wand 2 - links",
         "Wand 3 - achterwand",
-        "Wand 4 - rechts, ingang",
+        "Wand 4 - rechts (links de ingang)",
     };
 
     /// <summary>Extra regels onder op het bedienscherm (bv. de tracker). Leeg = niets.</summary>
@@ -65,6 +65,8 @@ public class Bedienscherm : MonoBehaviour
             beelden[w].material = materiaal;
             beeldVak[w] = (RectTransform)go2.transform;
         }
+        // Wand 4: links zit de ingang, daar blijft de beamer zwart (zie WandKalibratie.IngangDeel)
+        Vlak(beeldVak[4], Color.black, Vector2.zero, new Vector2(WandKalibratie.IngangDeel, 1f));
         info = Tekst(wortel, "", 24, TextAnchor.UpperLeft, Color.white);
         extra = Tekst(wortel, "", 24, TextAnchor.UpperLeft, new Color(0.6f, 0.9f, 1f));
         toetsen = Tekst(wortel, "", 20, TextAnchor.LowerLeft, new Color(0.6f, 0.6f, 0.6f));

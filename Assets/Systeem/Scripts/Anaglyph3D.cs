@@ -75,6 +75,20 @@ public class Anaglyph3D : MonoBehaviour
     {
         var toetsenbord = Keyboard.current;
         if (toetsenbord != null && wisselToets != Key.None && toetsenbord[wisselToets].wasPressedThisFrame) Zet(!aan);
+
+        // Docent: helderheid live bijstellen in de ruimte. F6 = lichter, F5 = donkerder; met Shift: gamma (donkere delen)
+        if (aan && toetsenbord != null && (toetsenbord.f5Key.wasPressedThisFrame || toetsenbord.f6Key.wasPressedThisFrame))
+        {
+            bool lichter = toetsenbord.f6Key.wasPressedThisFrame;
+            bool shift = toetsenbord.leftShiftKey.isPressed || toetsenbord.rightShiftKey.isPressed;
+            if (shift) gamma = Mathf.Clamp(gamma + (lichter ? -0.05f : 0.05f), 0.3f, 1.2f);
+            else helderheid = Mathf.Clamp(helderheid + (lichter ? 0.1f : -0.1f), 0.5f, 4f);
+            string s = "3D: helderheid " + helderheid.ToString("0.0") + "   gamma " + gamma.ToString("0.00") +
+                       "\n(F6 lichter, F5 donkerder, met Shift: donkere delen)";
+            Debug.Log("[Anaglyph3D] " + s.Replace("\n", " "));
+            WandKalibratie.Melding(s, 4f);
+        }
+
         // Een wand met een video (WandVideo) krijgt geen 3D-beeld: de ogen hoeven daar niets te tekenen
         foreach (var p in paren) ZetPaar(p);
         if (aan) Bijwerken();

@@ -2180,8 +2180,8 @@ MonoBehaviour:
   kleurRechts: {r: 0, g: 0, b: 0.39215687, a: 1}
   oogafstand: 0.065
   focusAfstand: 4
-  helderheid: 1.1
-  gamma: 0.9
+  helderheid: 1.5
+  gamma: 0.75
   wisselToets: 96
   anaglyphMateriaal: {fileID: 2100000, guid: 4585b24b1f188d446aa7d1113df4cae9, type: 2}
   wanden:
