@@ -22,7 +22,7 @@ Alleen de echte test doe je in de Immersive Room zelf.
 |---|---|
 | **Wanden (camera's)** | Vier camera's (`Wand_1` t/m `Wand_4`) in het midden van de kamer, elk kijkt naar één wand. Elke wand heeft een **Tekst** (staat uit). Plus **Video wand 1** t/m **4**: een video op die wand, in plaats van de 3D-wereld. |
 | *(bedienscherm)* | Hoef je niet zelf te maken: het staat er vanzelf in elke scene. De vier wanden naast elkaar en de **info**: welke state, laatste toets, laatste NFC-code. |
-| **Productie** | Het script **ProductieStates**: je verhaal of puzzel, in states. Plus de **werelden** (Wereld 1, Wereld 2), de **Wereldwisselaar**, vloer, licht en geluid. |
+| **Productie** | Het script **ProductieStates**: je verhaal of puzzel, in states. Plus de **werelden** (Wereld 1, 2, 5 Spacey, 6 Mondriaan, 7 3D-demo), de **Wereldwisselaar**, vloer, licht en geluid. |
 
 ### States: je storyboard
 
@@ -46,9 +46,12 @@ Het voorbeeld in de demo:
 |---|---|
 | 0 Wachten op bezoeker | tekstblok "Druk op SPATIE"; **SPATIE / A** start de beleving |
 | 1 Wereld 1 | **A** of knop **B links**: blok A verdwijnt; **B** of knop **B rechts**: blok B springt; **D** computergeluid; **SPATIE / A** naar wereld 2 |
-| 2 Wereld 2 | **SPATIE / A** video op wand 1 |
-| 3 Video op wand 1 | **SPATIE / A** video's op alle vier de wanden |
-| 4 Video op alle wanden | **SPATIE / A** opnieuw beginnen |
+| 2 Wereld 2 | **SPATIE / A** naar Spacey |
+| 3 Wereld 5: Spacey | een nevel van stromende kleuren, lichtbanden, linten en sterrenstof; **SPATIE / A** naar Mondriaan |
+| 4 Wereld 6: Mondriaan | op alle wanden worden steeds nieuwe verfvlakken over de oude heen geschilderd; **SPATIE / A** naar de 3D-demo |
+| 5 Wereld 7: 3D-demo | in 3D, met een **rood/blauw-brilletje**; **A** of knop **B links**: deeltjes om je heen; **B** of knop **B rechts**: aanval, objecten vliegen langs je; **SPATIE / A** video op wand 1 |
+| 6 Video op wand 1 | **SPATIE / A** video's op alle vier de wanden |
+| 7 Video op alle wanden | **SPATIE / A** opnieuw beginnen |
 
 Een knop op een controller koppel je net als een toets: kies bij een toetsactie in de Inspector een **Knop**
 (A of B; links, rechts of allebei). De controllers (bv. Valve Index) werken via SteamVR, net als de tracker.
@@ -102,6 +105,18 @@ wanden en bedienscherm blijven gewoon doorlopen.
 - In een state: **+** bij de acties, sleep **Wereldwisselaar** in het vakje, kies `WereldWisselaar → GaNaar (GameObject)`
   en sleep de nieuwe wereld in het vakje eronder.
 - **Fade Tijd**: hoe lang het zwart worden duurt (en het weer licht worden). Alle vier de wanden gaan tegelijk.
+- **WereldSfeer** (`Assets/ImmersiveRoom/Scripts/WereldSfeer.cs`): zet dit op het object van een wereld. Zodra de wereld
+  aangaat, krijgt hij zijn eigen omgevingslicht, achtergrond, mist, hoofdlicht en eventueel **3D** (rood/blauw-brilletje).
+  Zo kan de ene wereld donker en mistig zijn en de volgende licht.
+
+Voorbeeldwerelden in de demo (alles zelf gemaakt, zonder betaalde assets; code en shaders in `Assets/ImmersiveRoom/Werelden`).
+De nummers 3 en 4 ontbreken hier: die werelden (kerk, onder water) gebruiken betaalde pakketten en staan niet in deze template.
+
+| Wereld | Hoe het werkt |
+|---|---|
+| **5 Spacey** | Een grote bol om de bezoeker met de shader `SpaceyNevel` (stromende ruis, langzaam verschuivende kleuren, lichtbanden), lichtende linten (`SpaceyLinten`, Trail Renderers) en sterrenstof (Particle System). Klank: zelf gemaakt. |
+| **6 Mondriaan** | Op elke wand een doek (`MondriaanWand`) dat precies op de wand past. Om de paar seconden schildert een kwast een nieuw vlak (rood, geel, blauw, wit, grijs of zwart, met zwarte rand) over het oude heen. Shader `MondriaanDoek` geeft canvas, kwaststreken en barstjes. |
+| **7 3D-demo** | De gangen met aanvliegende objecten uit de scene `ImmersiveRoom-3D-Demo`, als wereld. **WereldSfeer** zet 3D aan zolang deze wereld aan staat. |
 
 ### Toetsen komen van een toetsenbord, ESP32, Arduino of NFC-lezer
 
