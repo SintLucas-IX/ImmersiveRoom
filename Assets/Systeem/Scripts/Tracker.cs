@@ -15,6 +15,7 @@ using UnityEngine.InputSystem;
 ///   Tracker.VanafHoek   meter vanaf de hoek wand 1 / wand 2 op de vloer: x = afstand tot wand 2, y = hoogte, z = afstand tot wand 1
 ///   Tracker.Rotatie     draaiing van de tracker
 ///   Tracker.Links / Tracker.Rechts   de controllers (bv. Valve Index): .Gevonden, .Positie, .VanafHoek, .Rotatie
+///   Tracker.KnopIngedrukt   gaat af bij knop A of B op een controller (in ProductieStates: kies een 'Knop' bij een toetsactie)
 /// Zonder SteamVR, zonder tracker of zonder base stations is Gevonden gewoon false: de productie loopt door.
 ///
 /// Kalibreren (F7, eenmalig per ruimte): leg de tracker plat op de vloer in hoek 4/1, hoek 2/3 en halverwege wand 2, telkens F7.
@@ -81,6 +82,7 @@ public class Tracker : MonoBehaviour
     KlasseFunctie leesRol;               // GetControllerRoleForTrackedDeviceIndex: zelfde vorm (apparaat in, getal uit)
     TekstFunctie leesTekst;
     EventFunctie volgendEvent;
+    KnopFunctie leesKnoppen;
     readonly Pose[] poses = new Pose[64];
     int trackerIndex = -1;
     float trackerZoeken;
@@ -154,6 +156,7 @@ public class Tracker : MonoBehaviour
             leesRol = Functie<KlasseFunctie>(19);
             leesTekst = Functie<TekstFunctie>(28);
             volgendEvent = Functie<EventFunctie>(30);
+            leesKnoppen = Functie<KnopFunctie>(34);   // GetControllerState
             verbonden = true;
             trackerIndex = -1; trackerZoeken = 0f;
             Status = "SteamVR gevonden, tracker zoeken...";
@@ -190,6 +193,7 @@ public class Tracker : MonoBehaviour
         var ev = new VrEvent();
         uint grootte = (uint)Marshal.SizeOf<VrEvent>();
         while (volgendEvent(ref ev, grootte))
+        {
             if (ev.type == 700 /* VREvent_Quit */)
             {
                 // Meteen loslaten: anders schiet SteamVR na 5 seconden de hele productie af. Daarna niet te snel opnieuw verbinden.
@@ -197,6 +201,15 @@ public class Tracker : MonoBehaviour
                 volgendePoging = Time.unscaledTime + 15f;
                 return;
             }
+            // Knop op een controller: het nummer van de knop staat in de eerste 4 bytes van de gegevens
+            if (ev.type == 200 /* VREvent_ButtonPress */ || ev.type == 201 /* VREvent_ButtonUnpress */)
+            {
+                var c = ev.apparaat == Links.index ? Links : ev.apparaat == Rechts.index ? Rechts : null;
+                int knop = (int)(ev.d0 & 0xFFFFFFFF);
+                if (c != null && ev.type == 200) KnopNeer(c, knop, true);
+                else if (c != null) KnopLos(c, knop);
+            }
+        }
 
         // Ruwe posities (zonder SteamVR-kamerinstelling): de kalibratie hieronder bepaalt waar de ruimte ligt
         leesPoses(2 /* RawAndUncalibrated */, 0f, poses, (uint)poses.Length);
@@ -252,6 +265,8 @@ public class Tracker : MonoBehaviour
         public Quaternion Rotatie = Quaternion.identity;
         public string Naam = "";        // soort controller, bv. "Knuckles" (Valve Index)
         internal int index = -1;
+        internal ulong neer;                            // knoppen die nu ingedrukt zijn (bit per knopnummer)
+        internal readonly float[] gemeld = new float[64]; // wanneer elke knop voor het laatst is gemeld
     }
 
     /// <summary>Linker controller (bv. Valve Index). Gebruik: if (Tracker.Links.Gevonden) { var plek = Tracker.Links.Positie; }</summary>
@@ -285,6 +300,7 @@ public class Tracker : MonoBehaviour
         {
             c.Verbonden = c.index >= 0 && poses[c.index].verbonden != 0;
             c.Gevonden = c.Verbonden && poses[c.index].geldig != 0;
+            LeesKnoppen(c);
             if (!c.Gevonden) continue;
             Omzetten(poses[c.index].matrix, out var ruw, out var ruwRot);
             NaarWereld(ruw, ruwRot, out c.VanafHoek, out c.Positie, out c.Rotatie);
@@ -293,7 +309,57 @@ public class Tracker : MonoBehaviour
 
     static void LeegControllers()
     {
-        foreach (var c in new[] { Links, Rechts }) { c.Gevonden = c.Verbonden = false; c.index = -1; }
+        foreach (var c in new[] { Links, Rechts }) { c.Gevonden = c.Verbonden = false; c.index = -1; c.neer = 0; }
+    }
+
+    // ---------- Knoppen op de controllers (A en B) ----------
+
+    /// <summary>
+    /// Gaat af als de bezoeker op knop A of B van een controller drukt: (welke controller, 'A' of 'B').
+    /// ProductieStates gebruikt dit voor de knoppen in de Inspector. Eigen script: Tracker.KnopIngedrukt += MijnMethode;
+    /// </summary>
+    public static event Action<Controller, char> KnopIngedrukt;
+
+    // Nummers van de knoppen bij SteamVR (oude invoer, zonder SteamVR Input). Valve Index: A = 7, B = 1 (menuknop).
+    // Klopt het niet met jouw controllers? Het bedienscherm toont het nummer van elke knop die je indrukt.
+    public static int KnopNummerA = 7;
+    public static int KnopNummerB = 1;
+
+    /// <summary>De laatst ingedrukte knop, voor het bedienscherm (bv. "rechts A").</summary>
+    public static string LaatsteKnop { get; private set; } = "";
+
+    // SteamVR meldt een knop op twee manieren: als bericht (event) en in de status van de controller.
+    // We lezen beide en voeren een knop maar één keer uit.
+    void LeesKnoppen(Controller c)
+    {
+        if (c.index < 0 || leesKnoppen == null) { c.neer = 0; return; }
+        var s = new KnopStatus();
+        if (!leesKnoppen((uint)c.index, ref s, (uint)Marshal.SizeOf<KnopStatus>())) return;
+        ulong nieuw = s.ingedrukt & ~c.neer;
+        for (int knop = 0; knop < 64; knop++)
+            if ((nieuw & (1UL << knop)) != 0) KnopNeer(c, knop, false);
+        c.neer &= s.ingedrukt;   // losgelaten knoppen
+    }
+
+    void KnopNeer(Controller c, int knop, bool viaEvent)
+    {
+        if (knop < 0 || knop > 63) return;
+        ulong bit = 1UL << knop;
+        if ((c.neer & bit) != 0) return;   // al ingedrukt
+        c.neer |= bit;
+        if (viaEvent && Time.unscaledTime - c.gemeld[knop] < 0.25f) return;   // net al via de status gemeld
+        c.gemeld[knop] = Time.unscaledTime;
+
+        char letter = knop == KnopNummerA ? 'A' : knop == KnopNummerB ? 'B' : '?';
+        string hand = c == Links ? "links" : "rechts";
+        LaatsteKnop = hand + " " + (letter != '?' ? letter + " (nr " + knop + ")" : "nr " + knop);
+        Debug.Log("[Tracker] Knop " + LaatsteKnop);
+        if (letter != '?') KnopIngedrukt?.Invoke(c, letter);
+    }
+
+    static void KnopLos(Controller c, int knop)
+    {
+        if (knop >= 0 && knop < 64) c.neer &= ~(1UL << knop);
     }
 
     string ControllerTekst(Controller c, string hand)
@@ -455,6 +521,7 @@ public class Tracker : MonoBehaviour
             sb.Append("\n\n<b>Controllers</b>" + (soort != "" ? " <color=#999999>(" + soort + ")</color>" : "") + ":");
             sb.Append(ControllerTekst(Links, "links"));
             sb.Append(ControllerTekst(Rechts, "rechts"));
+            if (LaatsteKnop != "") sb.Append("\n  laatste knop: " + LaatsteKnop);
         }
         if (kalibratieStap >= 0)
         {
@@ -498,6 +565,17 @@ public class Tracker : MonoBehaviour
         public ulong d0, d1, d2, d3;   // IVRSystem_019 verwacht 48 bytes (gemeten 30-11-2026: 64 bytes geeft geen enkel bericht)
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    struct KnopStatus   // VRControllerState_t: 64 bytes
+    {
+        public uint pakket;
+        public ulong ingedrukt, aangeraakt;   // bit per knopnummer
+        public float x0, y0, x1, y1, x2, y2, x3, y3, x4, y4;
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    delegate bool KnopFunctie(uint apparaat, ref KnopStatus status, uint grootte);
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     delegate void PoseFunctie(int universum, float vooruitSeconden, [In, Out] Pose[] poses, uint aantal);
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]

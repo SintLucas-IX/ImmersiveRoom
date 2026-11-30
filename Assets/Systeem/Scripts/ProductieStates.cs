@@ -21,6 +21,10 @@ public class Toetsactie
              "De code van je tag zie je op het bedienscherm en in de Console nadat je hem scant.")]
     public string nfcCode = "";
 
+    [Tooltip("Of: een knop op de controller van de bezoeker (bv. Valve Index, via SteamVR). Werkt naast de toets:\n" +
+             "met 'Toets' Space en 'Knop' A gaat de actie met allebei.")]
+    public ControllerKnop knop = ControllerKnop.Geen;
+
     [Tooltip("Wat er moet gebeuren: object aan/uit (SetActive), geluid afspelen (AudioSource.Play), video op een wand (WandVideo → Speel), ...")]
     public UnityEvent acties = new UnityEvent();
 
@@ -29,6 +33,18 @@ public class Toetsactie
 
     [Tooltip("Het nummer van de state waar de productie daarna heen gaat (de eerste state is 0).")]
     public int volgendeState;
+}
+
+/// <summary>Een knop op een controller van de bezoeker (A of B, links, rechts of allebei).</summary>
+public enum ControllerKnop
+{
+    [InspectorName("Geen")] Geen,
+    [InspectorName("A (links of rechts)")] A_links_of_rechts,
+    [InspectorName("A links")] A_links,
+    [InspectorName("A rechts")] A_rechts,
+    [InspectorName("B (links of rechts)")] B_links_of_rechts,
+    [InspectorName("B links")] B_links,
+    [InspectorName("B rechts")] B_rechts,
 }
 
 /// <summary>
@@ -49,7 +65,7 @@ public class ProductieState
 
 /// <summary>
 /// De productie bestaat uit states (de plaatjes van je storyboard).
-/// Elke toetsaanslag of NFC-scan kan iets laten gebeuren en de productie naar een volgende state brengen.
+/// Elke toetsaanslag, NFC-scan of knop op een controller (A/B) kan iets laten gebeuren en de productie naar een volgende state brengen.
 /// Alles stel je in de Inspector in: je hoeft hiervoor niet te programmeren.
 /// </summary>
 public class ProductieStates : MonoBehaviour
@@ -81,11 +97,58 @@ public class ProductieStates : MonoBehaviour
     void OnEnable()
     {
         if (Keyboard.current != null) Keyboard.current.onTextInput += BijTeken;
+        Tracker.KnopIngedrukt += BijKnop;
     }
 
     void OnDisable()
     {
         if (Keyboard.current != null) Keyboard.current.onTextInput -= BijTeken;
+        Tracker.KnopIngedrukt -= BijKnop;
+    }
+
+    // Knop A of B op een controller (komt van de Tracker, via SteamVR)
+    void BijKnop(Tracker.Controller controller, char letter)
+    {
+        if (states.Count == 0 || WandIndeling.BezigMetInstellen || WandKalibratie.Bezig) return;
+        bool links = controller == Tracker.Links;
+        laatsteToets = "knop " + letter + (links ? " links" : " rechts");
+        foreach (var lijst in new[] { states[HuidigeState].toetsen, inElkeState })
+        {
+            foreach (var actie in lijst)
+            {
+                if (KnopPast(actie.knop, letter, links))
+                {
+                    Voer(actie);
+                    return;
+                }
+            }
+        }
+        ToonInfo();
+    }
+
+    static bool KnopPast(ControllerKnop knop, char letter, bool links)
+    {
+        switch (knop)
+        {
+            case ControllerKnop.A_links_of_rechts: return letter == 'A';
+            case ControllerKnop.A_links: return letter == 'A' && links;
+            case ControllerKnop.A_rechts: return letter == 'A' && !links;
+            case ControllerKnop.B_links_of_rechts: return letter == 'B';
+            case ControllerKnop.B_links: return letter == 'B' && links;
+            case ControllerKnop.B_rechts: return letter == 'B' && !links;
+            default: return false;
+        }
+    }
+
+    // Hoe een actie op het bedienscherm staat, bv. "Space / knop A (links of rechts)"
+    static string Wanneer(Toetsactie actie)
+    {
+        var delen = new List<string>();
+        if (!string.IsNullOrWhiteSpace(actie.nfcCode)) delen.Add("NFC " + actie.nfcCode);
+        else if (actie.toets != Key.None) delen.Add(actie.toets.ToString());
+        if (actie.knop != ControllerKnop.Geen)
+            delen.Add("knop " + actie.knop.ToString().Replace("_links_of_rechts", " (links of rechts)").Replace('_', ' '));
+        return delen.Count > 0 ? string.Join(" / ", delen) : "-";
     }
 
     void Start()
@@ -215,16 +278,10 @@ public class ProductieStates : MonoBehaviour
                        "\nLaatste NFC-code: " + laatsteNfcCode +
                        "\n\nIn deze state:";
         foreach (var actie in state.toetsen)
-        {
-            string wat = string.IsNullOrWhiteSpace(actie.nfcCode) ? actie.toets.ToString() : "NFC " + actie.nfcCode;
-            tekst += "\n  " + wat + "  →  " + actie.omschrijving;
-        }
+            tekst += "\n  " + Wanneer(actie) + "  →  " + actie.omschrijving;
         if (inElkeState.Count > 0) tekst += "\nIn elke state:";
         foreach (var actie in inElkeState)
-        {
-            string wat = string.IsNullOrWhiteSpace(actie.nfcCode) ? actie.toets.ToString() : "NFC " + actie.nfcCode;
-            tekst += "\n  " + wat + "  →  " + actie.omschrijving;
-        }
+            tekst += "\n  " + Wanneer(actie) + "  →  " + actie.omschrijving;
         InfoTekst = tekst;
         if (infoBedienscherm != null) infoBedienscherm.text = tekst;
     }

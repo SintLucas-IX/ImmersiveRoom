@@ -40,13 +40,19 @@ Alles stel je in bij **Productie → ProductieStates** in de Inspector:
 
 Het voorbeeld in de demo:
 
-| State | Toetsen |
+**SPATIE** (of knop **A** op een controller) gaat altijd naar de volgende state; na de laatste state begint het weer bij 0.
+
+| State | Toetsen en knoppen |
 |---|---|
-| 0 Wachten op bezoeker | **SPATIE** start de beleving |
-| 1 Wereld 1 | **A** blok A verdwijnt, **B** blok B springt, **C** naar wereld 2, **D** computergeluid, **SPATIE** video |
-| 2 Wereld 2 | **C** terug naar wereld 1, **SPATIE** video |
-| 3 Video op wand 1 | **SPATIE** video's op alle vier de wanden |
-| 4 Video op alle wanden | **SPATIE** opnieuw beginnen |
+| 0 Wachten op bezoeker | tekstblok "Druk op SPATIE"; **SPATIE / A** start de beleving |
+| 1 Wereld 1 | **A** of knop **B links**: blok A verdwijnt; **B** of knop **B rechts**: blok B springt; **D** computergeluid; **SPATIE / A** naar wereld 2 |
+| 2 Wereld 2 | **SPATIE / A** video op wand 1 |
+| 3 Video op wand 1 | **SPATIE / A** video's op alle vier de wanden |
+| 4 Video op alle wanden | **SPATIE / A** opnieuw beginnen |
+
+Een knop op een controller koppel je net als een toets: kies bij een toetsactie in de Inspector een **Knop**
+(A of B; links, rechts of allebei). De controllers (bv. Valve Index) werken via SteamVR, net als de tracker.
+Het bedienscherm toont de laatst ingedrukte knop.
 
 Liever programmeren? Kijk naar `Assets/Systeem/Scripts/VoorbeeldStatesInCode.cs`.
 
