@@ -14,7 +14,7 @@ using UnityEngine.Video;
 /// Speelt er een video, dan tekent die wand de 3D-wereld niet meer (dat scheelt rekenwerk). Teksten op de wand blijven zichtbaar.
 ///
 /// Maak je video precies zo groot als de wand, dan vult hij de hele wand (zie de README):
-///   wand 1 en 3: 1248 x 1080 pixels, wand 2 en 4: 1300 x 1080 pixels.
+///   wand 1 en 3: 1256 x 1080 pixels, wand 2 en 4: 1308 x 1080 pixels (uit de gemeten maten, 30-11-2026).
 /// Een video met een andere maat wordt passend getoond, met zwarte randen.
 /// </summary>
 public class WandVideo : MonoBehaviour
@@ -164,7 +164,10 @@ public class WandVideo : MonoBehaviour
     {
         var f = Formaat(wand);
         float verhouding = (float)vp.width / Mathf.Max(1, vp.height);
-        if (Mathf.Abs(verhouding - (float)f.x / f.y) > 0.02f)
+        bool bijnaGoed = Mathf.Abs(verhouding - (float)f.x / f.y) <= 0.02f;
+        // Bijna het juiste formaat (een paar pixels verschil): precies passend maken, anders zie je smalle zwarte randjes op de wand
+        vp.aspectRatio = bijnaGoed ? VideoAspectRatio.Stretch : VideoAspectRatio.FitInside;
+        if (!bijnaGoed)
             Debug.LogWarning("[WandVideo] Video '" + vp.clip.name + "' is " + vp.width + " x " + vp.height + " pixels. Voor wand " + wand +
                              " is het juiste formaat " + f.x + " x " + f.y + ". Hij wordt nu passend getoond, met zwarte randen.");
     }

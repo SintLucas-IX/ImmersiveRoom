@@ -60,13 +60,13 @@ public class WandKalibratie : MonoBehaviour
         public WandInstelling Kopie() => new WandInstelling { hoeken = (float[])hoeken.Clone(), verhouding = verhouding, verschuiving = verschuiving, schuifX = schuifX, schaal = schaal };
     }
 
-    /// <summary>Maten van de Immersive Room (meter). Standaard: de ruimte op school (Luc, 25-11-2026).</summary>
+    /// <summary>Maten van de Immersive Room (meter). Standaard: de ruimte op school (breedtes gemeten met de tracker, 30-11-2026).</summary>
     [Serializable]
     class Ruimte
     {
-        public float breedteWand1 = 3.12f;   // wand 1 en 3 (dus ook de afstand tussen wand 2 en 4)
-        public float breedteWand2 = 3.25f;   // wand 2 en 4 (dus ook de afstand tussen wand 1 en 3)
-        public float breedteWand4 = 2.43f;   // echte muur van wand 4; links ervan (naast wand 3) is de ingang: daar blijft de beamer zwart (0 = geen ingang)
+        public float breedteWand1 = 3.14f;   // wand 1 en 3 (dus ook de afstand tussen wand 2 en 4)
+        public float breedteWand2 = 3.27f;   // wand 2 en 4 (dus ook de afstand tussen wand 1 en 3)
+        public float breedteWand4 = 2.445f;   // echte muur van wand 4; links ervan (naast wand 3) is de ingang: daar blijft de beamer zwart (0 = geen ingang)
         public float hoogte = 2.70f;         // hoogte van het beeld op de wand
         public float ooghoogte = 1.65f;      // ogen van de kijker: gemiddelde Nederlander 15-50 jaar (± 1,75 m lang)
         public float kijkpuntNaarWand1 = 0f; // kijker vanuit het midden richting wand 1 (meter)

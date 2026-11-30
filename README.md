@@ -152,12 +152,13 @@ blijven wel zichtbaar.
 
 | Wand | Waar | Breedte × hoogte (pixels) |
 |---|---|---|
-| 1 | bij de pc | **1248 × 1080** |
-| 2 | links | **1300 × 1080** |
-| 3 | achterwand | **1248 × 1080** |
-| 4 | rechts, met de ingang | **1300 × 1080** |
+| 1 | bij de pc | **1256 × 1080** |
+| 2 | links | **1308 × 1080** |
+| 3 | achterwand | **1256 × 1080** |
+| 4 | rechts, met de ingang | **1308 × 1080** |
 
-Exporteer als `.mp4` (H.264). Een video met een andere maat wordt passend getoond, met zwarte randen, en de Console zegt
+Exporteer als `.mp4` (H.264). Een paar pixels verschil maakt niet uit (dan vult hij de wand precies). Een video met een
+duidelijk andere maat wordt passend getoond, met zwarte randen, en de Console zegt
 welk formaat het moet zijn. In `Assets/ImmersiveRoom/Video` staat per wand een **testvideo** in het juiste formaat.
 
 **2. Zet hem in het project** (`Assets/ImmersiveRoom/Video`) en sleep hem bij **Wanden (camera's) → Video wand 1** in het
@@ -191,11 +192,11 @@ kiest zelf: op de pc van de Immersive Room (5 schermen) gaat elke wand naar zijn
 bedienscherm; op een laptop is het de simulatie. Forceren kan met de startoptie `-simulatie` of `-beamers`.
 
 **De ingang (wand 4).** Wand 4 is als muur maar ± 2,4 m breed; links ervan (naast wand 3) zit de ingang. De beamer van wand 4
-schijnt wel over de hele breedte (3,25 m, zodat wand 4 netjes aansluit op wand 3), maar het stuk van de ingang blijft altijd
-zwart, ook op het bedienscherm. Zet dus niets belangrijks in het linkerdeel van wand 4. In de video van wand 4 (1300 × 1080) is
-dat de linker **328 pixels**. De breedte van de muur (2,43 m, op de beamer afgesteld) staat in `wandkalibratie.json` bij `ruimte` → `breedteWand4` (0 = geen ingang).
+schijnt wel over de hele breedte (3,27 m, zodat wand 4 netjes aansluit op wand 3), maar het stuk van de ingang blijft altijd
+zwart, ook op het bedienscherm. Zet dus niets belangrijks in het linkerdeel van wand 4. In de video van wand 4 (1308 × 1080) is
+dat de linker **330 pixels**. De breedte van de muur (2,445 m, op de beamer afgesteld) staat in `wandkalibratie.json` bij `ruimte` → `breedteWand4` (0 = geen ingang).
 
-De template kent de Immersive Room op school al: de maten (wand 1/3 3,12 m, wand 2/4 3,25 m, muur wand 4 2,43 m, hoogte 2,70 m, ooghoogte 1,65 m),
+De template kent de Immersive Room op school al: de maten (gemeten met de tracker: wand 1/3 3,14 m, wand 2/4 3,27 m; muur wand 4 2,445 m, hoogte 2,70 m, ooghoogte 1,65 m),
 welke beamer welke wand is, en de kalibratie (25-11-2026). Die staan in `Assets/StreamingAssets/ImmersiveRoom/`. Elke wand krijgt
 daarmee precies het stuk van de virtuele wereld dat je vanuit het midden van de ruimte door die wand zou zien, zodat objecten
 naadloos over de hoeken lopen. Een build start daar meteen mee.
