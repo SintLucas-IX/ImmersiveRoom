@@ -190,12 +190,12 @@ In Unity hoef je verder niets te doen. **Simulatie of beamers?** In de Editor is
 kiest zelf: op de pc van de Immersive Room (5 schermen) gaat elke wand naar zijn beamer en is het eerste scherm het
 bedienscherm; op een laptop is het de simulatie. Forceren kan met de startoptie `-simulatie` of `-beamers`.
 
-**De ingang (wand 4).** Wand 4 is als muur maar 2,36 m breed; links ervan (naast wand 3) zit de ingang. De beamer van wand 4
+**De ingang (wand 4).** Wand 4 is als muur maar ± 2,4 m breed; links ervan (naast wand 3) zit de ingang. De beamer van wand 4
 schijnt wel over de hele breedte (3,25 m, zodat wand 4 netjes aansluit op wand 3), maar het stuk van de ingang blijft altijd
 zwart, ook op het bedienscherm. Zet dus niets belangrijks in het linkerdeel van wand 4. In de video van wand 4 (1300 × 1080) is
-dat de linker **356 pixels**. De breedte van de muur staat in `wandkalibratie.json` bij `ruimte` → `breedteWand4` (0 = geen ingang).
+dat de linker **328 pixels**. De breedte van de muur (2,43 m, op de beamer afgesteld) staat in `wandkalibratie.json` bij `ruimte` → `breedteWand4` (0 = geen ingang).
 
-De template kent de Immersive Room op school al: de maten (wand 1/3 3,12 m, wand 2/4 3,25 m, muur wand 4 2,36 m, hoogte 2,70 m, ooghoogte 1,65 m),
+De template kent de Immersive Room op school al: de maten (wand 1/3 3,12 m, wand 2/4 3,25 m, muur wand 4 2,43 m, hoogte 2,70 m, ooghoogte 1,65 m),
 welke beamer welke wand is, en de kalibratie (25-11-2026). Die staan in `Assets/StreamingAssets/ImmersiveRoom/`. Elke wand krijgt
 daarmee precies het stuk van de virtuele wereld dat je vanuit het midden van de ruimte door die wand zou zien, zodat objecten
 naadloos over de hoeken lopen. Een build start daar meteen mee.

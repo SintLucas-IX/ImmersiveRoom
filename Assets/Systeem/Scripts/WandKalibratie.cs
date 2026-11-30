@@ -66,7 +66,7 @@ public class WandKalibratie : MonoBehaviour
     {
         public float breedteWand1 = 3.12f;   // wand 1 en 3 (dus ook de afstand tussen wand 2 en 4)
         public float breedteWand2 = 3.25f;   // wand 2 en 4 (dus ook de afstand tussen wand 1 en 3)
-        public float breedteWand4 = 2.36f;   // echte muur van wand 4; links ervan (naast wand 3) is de ingang: daar blijft de beamer zwart (0 = geen ingang)
+        public float breedteWand4 = 2.43f;   // echte muur van wand 4; links ervan (naast wand 3) is de ingang: daar blijft de beamer zwart (0 = geen ingang)
         public float hoogte = 2.70f;         // hoogte van het beeld op de wand
         public float ooghoogte = 1.65f;      // ogen van de kijker: gemiddelde Nederlander 15-50 jaar (± 1,75 m lang)
         public float kijkpuntNaarWand1 = 0f; // kijker vanuit het midden richting wand 1 (meter)

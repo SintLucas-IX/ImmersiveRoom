@@ -2,6 +2,7 @@
     "ruimte": {
         "breedteWand1": 3.119999885559082,
         "breedteWand2": 3.25,
+        "breedteWand4": 2.43,
         "hoogte": 2.700000047683716,
         "ooghoogte": 1.649999976158142,
         "kijkpuntNaarWand1": 0.0,
@@ -58,7 +59,7 @@
         },
         {
             "hoeken": [
-                0.0099,
+                -0.0056,
                 1.0,
                 0.9749996662139893,
                 1.0,
