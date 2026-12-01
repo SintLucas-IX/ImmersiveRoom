@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Mondriaan: één wand is een doek waarop steeds nieuwe vlakken worden geschilderd, over de oude heen.
 /// De vlakken schuiven niet: er komt telkens een nieuw vlak (rood, geel, blauw, wit of grijs, met een zwarte rand)
-/// dat met een kwast over het oude heen wordt gezet. Zo verandert het schilderij langzaam maar voortdurend.
+/// dat met een kwast over het oude heen wordt gezet, in een stevig tempo en vaak met grote vlakken tegelijk.
 ///
 /// Zet dit script op een vlak (Quad) dat precies op de wand staat. Het script maakt zelf het doek (een Render Texture).
 /// </summary>
@@ -15,11 +15,14 @@ public class MondriaanWand : MonoBehaviour
     [Tooltip("Breedte en hoogte van de wand in meter.")]
     public Vector2 formaat = new Vector2(3.14f, 2.7f);
 
-    [Tooltip("Seconden tussen twee nieuwe vlakken (kleinste en grootste).")]
-    public Vector2 tussenTijd = new Vector2(2.5f, 5.5f);
+    [Tooltip("Seconden pauze tussen twee nieuwe vlakken (kleinste en grootste).")]
+    public Vector2 pauze = new Vector2(0.6f, 1.6f);
 
     [Tooltip("Hoe lang het schilderen van één vlak duurt, in seconden.")]
-    public float schilderTijd = 1.4f;
+    public float kwastTijd = 0.6f;
+
+    [Tooltip("Kans (0-1) op een heel groot vlak, over een groot deel van de wand.")]
+    [Range(0f, 1f)] public float kansGrootVlak = 0.2f;
 
     [Tooltip("Dikte van de zwarte lijnen in meter.")]
     public float lijnDikte = 0.045f;
@@ -87,26 +90,29 @@ public class MondriaanWand : MonoBehaviour
     IEnumerator Schilderen()
     {
         // Niet alle wanden tegelijk
-        yield return new WaitForSeconds(Bereik(0.3f, tussenTijd.x));
+        yield return new WaitForSeconds(Bereik(0.1f, pauze.y));
         while (true)
         {
-            // Af en toe verschuift het raster: nieuwe vlakken volgen dan andere lijnen dan de oude
-            if (toeval.NextDouble() < 0.25) NieuweLijnen(false);
+            // Af en toe verschuift het raster: nieuwe vlakken volgen dan andere lijnen dan de oude.
+            // Soms gaat het hele raster in één keer om: dan volgt een nieuwe compositie.
+            double r = toeval.NextDouble();
+            if (r < 0.06) NieuweLijnen(true);
+            else if (r < 0.35) NieuweLijnen(false);
             Kies(out var rect, out var kleur, out var richting);
             if (kwastGeluid != null) { kwastGeluid.pitch = Bereik(0.85f, 1.15f); kwastGeluid.Play(); }
 
             float t = 0f;
-            while (t < schilderTijd)
+            while (t < kwastTijd)
             {
                 t += Time.deltaTime;
-                Schilder(rect, kleur, richting, Mathf.SmoothStep(0f, 1f, t / schilderTijd));
+                Schilder(rect, kleur, richting, Mathf.SmoothStep(0f, 1f, t / kwastTijd));
                 doek.mainTexture = doekB;
                 yield return null;
             }
             Schilder(rect, kleur, richting, 1f);
             Wissel();
             doek.mainTexture = doekA;
-            yield return new WaitForSeconds(Bereik(tussenTijd.x, tussenTijd.y));
+            yield return new WaitForSeconds(Bereik(pauze.x, pauze.y));
         }
     }
 
@@ -128,8 +134,8 @@ public class MondriaanWand : MonoBehaviour
     void NieuweLijnen(bool alles)
     {
         if (alles) { lijnenX.Clear(); lijnenY.Clear(); }
-        VulLijnen(lijnenX, formaat.x, alles ? 4 : 1);
-        VulLijnen(lijnenY, formaat.y, alles ? 3 : 1);
+        VulLijnen(lijnenX, formaat.x, alles ? 3 : 1);
+        VulLijnen(lijnenY, formaat.y, alles ? 2 : 1);
     }
 
     void VulLijnen(List<float> lijnen, float lengte, int aantal)
@@ -141,12 +147,12 @@ public class MondriaanWand : MonoBehaviour
             {
                 float p = Mathf.Round(Bereik(0.25f, lengte - 0.25f) / 0.05f) * 0.05f;
                 bool vrij = true;
-                foreach (var q in lijnen) if (Mathf.Abs(q - p) < 0.3f) { vrij = false; break; }
+                foreach (var q in lijnen) if (Mathf.Abs(q - p) < 0.45f) { vrij = false; break; }
                 if (vrij) { lijnen.Add(p); break; }
             }
         }
-        // Niet te veel lijnen: dan worden de oudste losgelaten (hun verf blijft wel staan)
-        while (lijnen.Count > 6) lijnen.RemoveAt(0);
+        // Weinig lijnen = grote vakken. De oudste lijnen worden losgelaten (hun verf blijft wel staan)
+        while (lijnen.Count > 4) lijnen.RemoveAt(0);
     }
 
     // Kies een nieuw vlak tussen twee lijnen (of de rand van de wand) en een kleur
@@ -154,20 +160,36 @@ public class MondriaanWand : MonoBehaviour
     {
         var xs = Grenzen(lijnenX, formaat.x);
         var ys = Grenzen(lijnenY, formaat.y);
-        int x0 = toeval.Next(0, xs.Count - 1), x1 = Mathf.Min(xs.Count - 1, x0 + 1 + (toeval.NextDouble() < 0.3 ? 1 : 0));
-        int y0 = toeval.Next(0, ys.Count - 1), y1 = Mathf.Min(ys.Count - 1, y0 + 1 + (toeval.NextDouble() < 0.3 ? 1 : 0));
+        // Een vlak beslaat vaak twee of drie vakken tegelijk
+        int x0 = toeval.Next(0, xs.Count - 1), x1 = Mathf.Min(xs.Count - 1, x0 + 1 + toeval.Next(0, 3));
+        int y0 = toeval.Next(0, ys.Count - 1), y1 = Mathf.Min(ys.Count - 1, y0 + 1 + toeval.Next(0, 2));
+        double soort = toeval.NextDouble();
+        bool groot = soort < kansGrootVlak;
+        bool balk = !groot && soort < kansGrootVlak + 0.12;
+        if (groot)
+        {
+            // Een heel groot vlak: de halve wand of meer in één keer
+            x0 = Mathf.Min(toeval.Next(0, 2), xs.Count - 2);
+            x1 = Mathf.Clamp(xs.Count - 1 - toeval.Next(0, 2), x0 + 1, xs.Count - 1);
+            y0 = 0;
+            y1 = Mathf.Max(1, ys.Count - 1 - (toeval.NextDouble() < 0.5 ? 1 : 0));
+        }
         // Af en toe een lange smalle balk: kenmerkend voor Mondriaan
-        if (toeval.NextDouble() < 0.12) { x0 = 0; x1 = xs.Count - 1; }
+        else if (balk) { x0 = 0; x1 = xs.Count - 1; }
         rect = new Vector4(xs[x0] / formaat.x, ys[y0] / formaat.y, xs[x1] / formaat.x, ys[y1] / formaat.y);
-        if (x0 == 0 && x1 == xs.Count - 1)   // balk over de hele breedte: smal maken
+        if (balk)   // balk over de hele breedte: smal maken
         {
             float midden = (rect.y + rect.w) / 2f, half = Bereik(0.03f, 0.07f) / formaat.y;
             rect.y = midden - half; rect.w = midden + half;
         }
 
-        float r = (float)toeval.NextDouble(), som = 0f;
-        kleur = Wit;
-        foreach (var (k, kans) in Palet) { som += kans; if (r <= som) { kleur = k; break; } }
+        // Kleur kiezen; een groot vlak wordt nooit zwart
+        do
+        {
+            float r = (float)toeval.NextDouble(), som = 0f;
+            kleur = Wit;
+            foreach (var (k, kans) in Palet) { som += kans; if (r <= som) { kleur = k; break; } }
+        } while (groot && kleur == Zwart);
         richting = (rect.z - rect.x) * formaat.x >= (rect.w - rect.y) * formaat.y ? 0f : 1f;   // kwast langs de lange kant
     }
 
