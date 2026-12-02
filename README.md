@@ -14,7 +14,7 @@ Alleen de echte test doe je in de Immersive Room zelf.
 1. Open het project met **Unity 6000.3.28f1** (via Unity Hub: *Add project from disk*).
 2. De scene **ImmersiveRoom-Demo** opent vanzelf (`Assets/ImmersiveRoom/Scenes`).
 3. Druk op **Play**. Het **Game**-venster (*Display 1*) toont de vier wanden naast elkaar, van links naar rechts
-   **wand 4, 1, 2, 3**: zo lopen ze in elkaar over, zoals je om je heen kijkt. Eronder staat in welke state je bent.
+   **wand 1, 2, 3, 4**: zo lopen ze in elkaar over, zoals je om je heen kijkt (wand 4 sluit weer aan op wand 1). Eronder staat in welke state je bent.
    Tip: maak het Game-venster breed (bv. *Free Aspect* of *16:9*) en klik erin, anders komen je toetsen niet aan.
 
 ## Hoe werkt het?
@@ -29,16 +29,20 @@ Alleen de echte test doe je in de Immersive Room zelf.
 
 Op het scherm van de pc (in de Editor: het Game-venster *Display 1*) staat vanzelf:
 
-- bovenaan de **vier wanden** naast elkaar (wand 4, 1, 2, 3), zoals ze op de beamers komen;
-- links **Verbonden apparaten**: SteamVR, de Vive Tracker, de controllers (met batterij), de base stations, en elk
-  toetsenbord, ESP32/Arduino of NFC-lezer dat aan de pc hangt (USB of Bluetooth);
-- rechts de **state** waarin de productie is, met daaronder de **controls**: de toetsen, NFC-tags en controllerknoppen van
-  deze state en van *in elke state*, en de toetsen van de **regie** zelf (F3, F4, F7, ...).
+- bovenaan de **vier wanden** naast elkaar (wand 1, 2, 3, 4), zoals ze op de beamers komen;
+- links **Verbonden apparaten**: een **systeemdiagram** van de opstelling. Bovenaan de pc, met lijnen naar de beamers (één per
+  wand), de SteamVR-apparaten (base stations, Vive Tracker, controllers met batterij) en elk toetsenbord, ESP32/Arduino of
+  NFC-lezer dat aan de pc hangt. Doorgetrokken lijn = kabel, stippellijn = draadloos (Bluetooth, tracking). Licht = werkt,
+  oranje = half (bv. tracker nog niet ingemeten), grijs = niet verbonden. Een toetsenbord dat net een toets stuurde, licht even
+  groen op. Onder het diagram de details (serienummer, plek, kenmerk van elk toetsenbord);
+- rechts de **state** waarin de productie is, met daaronder de **controls**, per apparaat: **Keys** (toetsen), de controllers
+  (bv. **Knuckles**) en **NFC**. Links het knopje, rechts wat het doet. Wat in deze state niets doet, is grijs, met de state
+  waarin het wel werkt, bv. *Blok A verdwijnt (state 1)*. Daarnaast de toetsen van de **regie** zelf (F3, F4, F7, ...); ook die
+  zijn grijs als ze nu niet kunnen (bv. F12 zonder beamers, F7 zonder tracker).
 
 **Eigen namen voor apparaten (docent).** Elk toetsenbord dat de pc ooit zag, staat met zijn vaste kenmerk (Bluetooth-adres,
 of VID/PID bij USB) in `C:\Users\Public\ImmersiveRoom\apparaten.json`. Vul daar bij `"naam"` een eigen naam in, bv.
 `"Knoppenkast"` of `"NFC-lezer"`: het regiescherm toont dan die naam. Opnieuw bouwen is niet nodig (wel de productie herstarten).
-In de build ziet het regiescherm ook van welk apparaat de laatste toets kwam, bv. *Laatste toets: B (Knoppenkast)*.
 
 ### States: je storyboard
 
@@ -56,25 +60,27 @@ Alles stel je in bij **Productie → ProductieStates** in de Inspector:
 
 Het voorbeeld in de demo:
 
-**SPATIE** (of de **trigger** of knop **A** op een controller) gaat altijd naar de volgende state; na de laatste state begint
-het weer bij 0. Knop **B** op een controller gaat terug naar de vorige state.
+**SPATIE** (of de **trigger rechts** op een controller) gaat altijd naar de volgende state; na de laatste state begint het
+weer bij 0. De **trigger links** gaat terug naar de vorige state (in state 0 doet hij niets).
+Knop **A** en **B** op een controller doen hetzelfde als de toetsen **A** en **B**.
 
 | State | Toetsen en knoppen |
 |---|---|
-| 0 Wachten op bezoeker | tekstblok "Druk op SPATIE"; **SPATIE / trigger / A** start de beleving |
-| 1 Wereld 1 | **A** of **grip links**: blok A verdwijnt; **B** of **grip rechts**: blok B springt; **D** computergeluid; **SPATIE / A** naar wereld 2 |
-| 2 Wereld 2 | **SPATIE / A** naar Spacey |
-| 3 Wereld 5: Spacey | een nevel van stromende kleuren, lichtbanden, linten en sterrenstof; **SPATIE / A** naar Mondriaan |
-| 4 Wereld 6: Mondriaan | op alle wanden worden steeds nieuwe verfvlakken over de oude heen geschilderd; **SPATIE / A** naar de 3D-demo |
-| 5 Wereld 7: 3D-demo | in 3D, met een **rood/blauw-brilletje**; **A** of **grip links**: deeltjes om je heen; **B** of **grip rechts**: aanval, objecten vliegen langs je; **SPATIE / A** video op wand 1 |
-| 6 Video op wand 1 | **SPATIE / A** video's op alle vier de wanden |
-| 7 Video op alle wanden | **SPATIE / A** opnieuw beginnen |
+| 0 Wachten op bezoeker | tekstblok "Druk op SPATIE"; **SPATIE / trigger rechts** start de beleving |
+| 1 Wereld 1 | **A**: blok A verdwijnt; **B**: blok B springt; **D** computergeluid; **SPATIE / trigger rechts** naar wereld 2 |
+| 2 Wereld 2 | **SPATIE / trigger rechts** naar Spacey |
+| 3 Wereld 5: Spacey | een nevel van stromende kleuren, lichtbanden, linten en sterrenstof; **SPATIE / trigger rechts** naar Mondriaan |
+| 4 Wereld 6: Mondriaan | op alle wanden worden steeds nieuwe verfvlakken over de oude heen geschilderd; **SPATIE / trigger rechts** naar de 3D-demo |
+| 5 Wereld 7: 3D-demo | in 3D, met een **rood/blauw-brilletje**; **A**: deeltjes om je heen; **B**: aanval, objecten vliegen langs je; **SPATIE / trigger rechts** video op wand 1 |
+| 6 Video op wand 1 | **SPATIE / trigger rechts** video's op alle vier de wanden |
+| 7 Video op alle wanden | **SPATIE / trigger rechts** opnieuw beginnen |
+
+(**A** en **B** zijn hier de toets én de knop op de controller.) In elke state: **trigger links** = terug.
 
 Een knop op een controller koppel je net als een toets: kies bij een toetsactie in de Inspector een **Knop**
-(A, B, trigger of grip; links, rechts of allebei, of **Trigger of A = verder**). De controllers (bv. Valve Index) werken via
-SteamVR, net als de tracker. Gewoonte voor bezoekers: **trigger** (wijsvinger) = verder, **B** = terug, **grip** (knijpen) =
-iets doen in de wereld. Terug naar de vorige state: actie **ProductieStates → VorigeState** (zie *In elke state* in de demo).
-Het regiescherm toont de laatst ingedrukte knop.
+(A, B, trigger of grip; links, rechts of allebei). De controllers (bv. Valve Index) werken via SteamVR, net als de tracker.
+Gewoonte voor bezoekers: **trigger rechts** (wijsvinger) = verder, **trigger links** = terug, **A** en **B** = hetzelfde als de
+toetsen A en B. Terug naar de vorige state: actie **ProductieStates → VorigeState** (zie *In elke state* in de demo).
 
 Liever programmeren? Kijk naar `Assets/Systeem/Scripts/VoorbeeldStatesInCode.cs`.
 
@@ -362,3 +368,5 @@ productie gewoon door (status *SteamVR draait niet*).
 Geluiden: CC0 (Kenney), zie `Assets/ImmersiveRoom/Audio/BRONNEN.md`.
 
 `openvr_api.dll` (voor de Vive Tracker): OpenVR SDK van Valve, BSD-licentie, zie `Assets/Systeem/Plugins/x86_64/openvr_api-LICENSE.txt`.
+
+Iconen van het regiescherm: Lucide (ISC) en Tabler Icons (MIT), plus eigen tekeningen, zie `Assets/Systeem/Resources/Iconen/LICENSE-iconen.txt`.

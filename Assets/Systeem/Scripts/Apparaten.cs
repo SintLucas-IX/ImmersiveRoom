@@ -30,6 +30,12 @@ public class Apparaten : MonoBehaviour
     /// <summary>De toetsenborden die nu verbonden zijn.</summary>
     public static IReadOnlyList<Apparaat> Lijst => lijst;
 
+    /// <summary>Hoeveel seconden geleden dit apparaat (Id) een toets stuurde. Heel groot = nog nooit (of niet te zien in de Editor).</summary>
+    public static float SecondenGeleden(string id) =>
+        laatstGebruikt.TryGetValue(id, out float t) ? Time.unscaledTime - t : float.MaxValue;
+
+    static readonly Dictionary<string, float> laatstGebruikt = new Dictionary<string, float>();
+
     /// <summary>Waar als Windows de apparaten kan opsommen.</summary>
     public static bool Werkt { get; private set; }
 
@@ -71,6 +77,7 @@ public class Apparaten : MonoBehaviour
             lock (wachtrij) { if (wachtrij.Count == 0) break; inv = wachtrij.Dequeue(); }
             var a = lijst.Find(x => x.handles.Contains(inv.apparaat));
             LaatsteInvoer = ToetsNaam(inv.vkey) + " (" + (a != null ? a.Naam : inv.apparaat == IntPtr.Zero ? "software" : "onbekend") + ")";
+            if (a != null) laatstGebruikt[a.Id] = Time.unscaledTime;
         }
         // Elke 2 seconden de lijst bijwerken (aansluiten en wegvallen)
         if (Time.unscaledTime < volgendeKeer) return;

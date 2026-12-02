@@ -8,13 +8,13 @@ using UnityEngine.UI;
 /// Het regiescherm op de pc (Display 1): "Immersive Room Control". Studenten hoeven hier niets mee te doen: het staat er vanzelf,
 /// in elke scene. Stijl: zoals Meta Quest Developer Hub (donker, kaarten, Segoe UI).
 ///
-/// Bovenaan de vier wanden naast elkaar, in de volgorde 4 · 1 · 2 · 3 (sta je met je gezicht naar wand 1, dan is wand 4 links en
-/// wand 2 rechts). Daaronder links de verbonden apparaten (tracker, controllers, toetsenborden, NFC-lezer, ...) en rechts de state
-/// van de productie met alle controls: de toetsen van de productie en de toetsen van de regie zelf (F3, F4, ...).
+/// Bovenaan de vier wanden naast elkaar, in de volgorde 1 · 2 · 3 · 4 (zo lopen ze in elkaar over; wand 4 sluit weer aan op wand 1, links van
+/// wand 1). Daaronder links de verbonden apparaten: een systeemdiagram (zie Bedienscherm.Systeemdiagram.cs) met de details
+/// eronder. Rechts de state van de productie met alle controls, per apparaat, en de toetsen van de regie zelf (F3, F4, ...).
 /// </summary>
-public class Bedienscherm : MonoBehaviour
+public partial class Bedienscherm : MonoBehaviour
 {
-    static readonly int[] Volgorde = { 4, 1, 2, 3 };
+    static readonly int[] Volgorde = { 1, 2, 3, 4 };
 
     /// <summary>Melding onder op het regiescherm (bv. de stappen van het tracker-inmeten). Leeg = geen melding.</summary>
     public static string ExtraTekst { get; set; } = "";
@@ -80,16 +80,24 @@ public class Bedienscherm : MonoBehaviour
         // Links: verbonden apparaten
         apparatenKaart = Vlak(wortel, "Verbonden apparaten", Kaart, Straal);
         Kop(apparatenKaart, "Verbonden apparaten");
-        apparaten = Tekst(apparatenKaart, "", 15, false, Color.white, TextAlignmentOptions.TopLeft);
-        Vul(apparaten.rectTransform, new Vector2(20, 16), new Vector2(-20, -KopHoogte - 14));
-        apparaten.lineSpacing = 6;
+        MaakDiagram(apparatenKaart);
+        // Onder het diagram de details (serienummer, plek, batterij, kenmerk van elk toetsenbord)
+        apparaten = Tekst(apparatenKaart, "", 14, false, Color.white, TextAlignmentOptions.TopLeft);
+        apparaten.lineSpacing = 2;
+        apparaten.enableAutoSizing = true;
+        apparaten.fontSizeMin = 10;
+        apparaten.fontSizeMax = 14;
 
         // Rechts: state en controls
         stateKaart = Vlak(wortel, "State", Kaart, Straal);
         stateKop = Tekst(stateKaart, "", 15, false, Color.white, TextAlignmentOptions.TopLeft);
         productie = Tekst(stateKaart, "", 15, false, Color.white, TextAlignmentOptions.TopLeft);
         regie = Tekst(stateKaart, "", 15, false, Color.white, TextAlignmentOptions.TopLeft);
-        productie.lineSpacing = regie.lineSpacing = 10;
+        productie.lineSpacing = regie.lineSpacing = 2;
+        // Veel controls? Dan wordt de tekst kleiner in plaats van dat de onderste regels wegvallen
+        productie.enableAutoSizing = true;
+        productie.fontSizeMin = 10;
+        productie.fontSizeMax = 15;
         meldingVak = Vlak(stateKaart, "Melding", Hex("3A3326"), 6f);
         melding = Tekst(meldingVak, "", 15, false, Hex("FFD27A"), TextAlignmentOptions.TopLeft);
         Vul(melding.rectTransform, new Vector2(14, 10), new Vector2(-14, -10));
@@ -113,6 +121,8 @@ public class Bedienscherm : MonoBehaviour
         // De teksten 10 keer per seconde (TextMeshPro opnieuw opmaken kost tijd)
         if (Time.unscaledTime < volgendeTekst) return;
         volgendeTekst = Time.unscaledTime + 0.1f;
+        float diagramHoog = TekenDiagram(apparatenKaart.rect.width - 40f);
+        Vul(apparaten.rectTransform, new Vector2(20, 12), new Vector2(-20, -KopHoogte - 16 - diagramHoog - 4));
         apparaten.text = ApparatenTekst();
         StateTeksten();
         string m = MeldingTekst();
@@ -173,6 +183,8 @@ public class Bedienscherm : MonoBehaviour
     static string Klein(string s) => "<size=13><color=" + Grijs + ">" + s + "</color></size>";
     // Een toets als "knopje": lichtgrijs vlak achter de tekst, met een spatie ruimte aan beide kanten
     static string Toets(string s) => "<mark=#5A5A5AFF><color=#FFFFFF> " + s.Replace(" ", " ") + " </color></mark>";
+    // Een toets die nu niets doet: donker knopje met grijze tekst
+    static string UitToets(string s) => "<mark=#3A3A3AFF><color=" + Donker + "> " + s.Replace(" ", " ") + " </color></mark>";
 
     string ApparatenTekst()
     {
@@ -206,7 +218,6 @@ public class Bedienscherm : MonoBehaviour
             if (a.Naam != a.WindowsNaam && a.WindowsNaam != "") sb.Append("  ").Append(Klein(a.WindowsNaam));
             sb.Append('\n').Append("      ").Append(Klein(a.Id)).Append('\n');
         }
-        if (Apparaten.LaatsteInvoer != "") sb.Append('\n').Append(Klein("Laatste toets: " + Apparaten.LaatsteInvoer));
         return sb.ToString();
     }
 
@@ -224,66 +235,159 @@ public class Bedienscherm : MonoBehaviour
     static string Plek(Vector3 v) =>
         v.z.ToString("0.00") + " m van wand 1  ·  " + v.x.ToString("0.00") + " m van wand 2  ·  hoogte " + v.y.ToString("0.00") + " m";
 
+    // Eén regel bij de controls: links de toets, knop of NFC-code, rechts wat hij doet
+    class Control
+    {
+        public string knop, wat, naar;
+        public bool actief;
+        // Als hij nu niets doet: in welke states hij wel werkt, en wat hij daar doet
+        public readonly List<int> states = new List<int>();
+        public readonly List<string> watDaar = new List<string>();
+    }
+
+    readonly List<Control> keys = new List<Control>(), knuckles = new List<Control>(), nfc = new List<Control>();
+
     void StateTeksten()
     {
         var ps = ProductieStates.Actief;
+        float kolom = 0f;
+        var sb = new StringBuilder("<b>Controls:</b>\n").Append(Klein("PRODUCTIE")).Append('\n');
         if (ps == null || ps.states.Count == 0)
         {
-            stateKop.text = "<size=26><b>Geen states</b></size>\n<color=" + Grijs + ">Deze scene heeft geen ProductieStates.</color>";
-            productie.text = "<b>Controls:</b>";
+            stateKop.text = "<size=26><b>State -</b></size>\n<color=" + Grijs + ">Deze scene heeft geen ProductieStates.</color>";
+            sb.Append(Klein("geen"));
         }
         else
         {
             int n = ps.HuidigeState;
             stateKop.text = "<size=26><b>State " + n + "</b></size>\n<size=20>" + ps.states[n].naam + "</size>";
-            var sb = new StringBuilder("<b>Controls:</b>\n\n").Append(Klein("PRODUCTIE")).Append('\n');
-            foreach (var actie in ps.states[n].toetsen) Regel(sb, ps, actie);
-            if (ps.inElkeState.Count > 0)
-            {
-                sb.Append('\n').Append(Klein("IN ELKE STATE")).Append('\n');
-                foreach (var actie in ps.inElkeState) Regel(sb, ps, actie);
-            }
-            sb.Append('\n').Append(Klein("Laatste toets: " + ProductieStates.LaatsteToets + "     Laatste NFC-code: " + ProductieStates.LaatsteNfcCode));
-            productie.text = sb.ToString();
+            Verzamel(ps);
+            foreach (var lijst in new[] { keys, knuckles, nfc })
+                foreach (var c in lijst) kolom = Mathf.Max(kolom, Breedte(productie, Toets(c.knop)));
+            kolom += 24f;
+
+            bool controllers = Tracker.Links.Verbonden || Tracker.Rechts.Verbonden;
+            string knucklesNaam = Tracker.Links.Naam != "" ? Tracker.Links.Naam : Tracker.Rechts.Naam != "" ? Tracker.Rechts.Naam : "Knuckles";
+            Rubriek(sb, "Keys", keys, true, kolom);
+            Rubriek(sb, knucklesNaam, knuckles, controllers, kolom);
+            Rubriek(sb, "NFC", nfc, true, kolom);
         }
+        productie.text = sb.ToString();
         regie.text = RegieTekst();
     }
 
-    static void Regel(StringBuilder sb, ProductieStates ps, Toetsactie actie)
+    // Alle controls van alle states, per apparaat. Volgorde = waar ze het eerst voorkomen, dan springt de lijst niet.
+    void Verzamel(ProductieStates ps)
     {
-        var delen = ProductieStates.Wanneer(actie);
-        for (int i = 0; i < delen.Count; i++) sb.Append(i > 0 ? "  " : "").Append(Toets(delen[i]));
-        sb.Append("   ").Append(string.IsNullOrWhiteSpace(actie.omschrijving) ? "-" : actie.omschrijving);
-        if (actie.naarAndereState && actie.volgendeState >= 0 && actie.volgendeState < ps.states.Count)
-            sb.Append("  ").Append(Klein("→ " + actie.volgendeState + " " + ps.states[actie.volgendeState].naam));
-        sb.Append('\n');
+        keys.Clear(); knuckles.Clear(); nfc.Clear();
+        int n = ps.HuidigeState;
+        for (int s = 0; s <= ps.states.Count; s++)
+        {
+            bool elke = s == ps.states.Count;   // de laatste ronde: 'in elke state'
+            var lijst = elke ? ps.inElkeState : ps.states[s].toetsen;
+            bool actief = elke || s == n;
+            foreach (var actie in lijst)
+            {
+                bool metNfc = !string.IsNullOrWhiteSpace(actie.nfcCode);
+                if (metNfc) Voeg(nfc, actie.nfcCode.Trim(), actie, ps, actief, s);
+                else if (actie.toets != UnityEngine.InputSystem.Key.None) Voeg(keys, actie.toets.ToString(), actie, ps, actief, s);
+                if (actie.knop != ControllerKnop.Geen) Voeg(knuckles, ProductieStates.KnopTekst(actie.knop), actie, ps, actief, s);
+            }
+        }
+        foreach (var lijst in new[] { keys, knuckles, nfc })
+            foreach (var c in lijst) KiesVolgende(c, n, ps.states.Count);
     }
 
-    // De toetsen van de regie zelf (niet van de productie)
-    static string RegieTekst()
+    static void Voeg(List<Control> lijst, string knop, Toetsactie actie, ProductieStates ps, bool actief, int state)
     {
-        bool beamers = Modus.Beamers;
-        var sb = new StringBuilder("\n\n").Append(Klein("REGIE")).Append('\n');
-        bool d3 = Anaglyph3D.IsAan;
-        sb.Append(Toets("F3")).Append("   3D (rood/blauw)  ").Append(Klein(d3 ? "aan" : "uit")).Append('\n');
-        sb.Append(Toets("F4")).Append("   hoofdtracking  ").Append(Klein(Hoofdtracking.Aan ? "aan · " + Hoofdtracking.Bron : "uit")).Append('\n');
-        sb.Append(Toets("Shift+F4")).Append("   hoofdtracking ijken\n");
-        if (d3) sb.Append(Toets("F5")).Append(' ').Append(Toets("F6")).Append("   3D donkerder / lichter  ").Append(Klein("Shift = gamma")).Append('\n');
-        sb.Append(Toets("F7")).Append("   tracker inmeten (3 plekken)\n");
-        AlleenBeamers(sb, beamers, "F8", "kleurtest 3D-bril");
-        AlleenBeamers(sb, beamers, "F9", "wanden kalibreren met content");
-        AlleenBeamers(sb, beamers, "F11", "hoekpunten per wand");
-        AlleenBeamers(sb, beamers, "F12", "beamers aan de wanden koppelen");
-        sb.Append(Toets("Esc")).Append("   stoppen met instellen\n");
-        if (!beamers) sb.Append('\n').Append(Klein("Simulatie: F8, F9, F11 en F12 werken alleen met de beamers."));
+        var c = lijst.Find(x => x.knop == knop);
+        if (c == null) { c = new Control { knop = knop }; lijst.Add(c); }
+        if (c.actief) return;   // de eerste actieve telt (zo zoekt ProductieStates ook)
+        string wat = string.IsNullOrWhiteSpace(actie.omschrijving) ? "-" : actie.omschrijving;
+        if (!actief)
+        {
+            if (!c.states.Contains(state)) { c.states.Add(state); c.watDaar.Add(wat); }
+            return;
+        }
+        c.actief = true;
+        c.wat = wat;
+        c.naar = actie.naarAndereState && actie.volgendeState >= 0 && actie.volgendeState < ps.states.Count
+            ? "→ " + actie.volgendeState + " " + ps.states[actie.volgendeState].naam : "";
+    }
+
+    // Een control die nu niets doet: toon wat hij doet in de eerstvolgende state waar hij werkt,
+    // met alle states waar hij precies dat doet, bv. "Blok A verdwijnt (state 1)".
+    static void KiesVolgende(Control c, int huidig, int aantal)
+    {
+        if (c.actief || c.states.Count == 0) return;
+        int beste = 0;
+        for (int i = 1; i < c.states.Count; i++)
+            if ((c.states[i] - huidig + aantal) % aantal < (c.states[beste] - huidig + aantal) % aantal) beste = i;
+        c.wat = c.watDaar[beste];
+        c.naar = "";
+        var zelfde = new List<int>();
+        for (int i = 0; i < c.states.Count; i++) if (c.watDaar[i] == c.wat) zelfde.Add(c.states[i]);
+        c.states.Clear(); c.states.AddRange(zelfde);
+    }
+
+    static void Rubriek(StringBuilder sb, string kop, List<Control> lijst, bool apparaatAan, float kolom)
+    {
+        if (lijst.Count == 0) return;
+        sb.Append(HalveRegel).Append(apparaatAan ? "<color=#E6E6E6>" : "<color=" + Donker + ">").Append("<b>").Append(kop).Append("</b></color>");
+        if (!apparaatAan) sb.Append("  ").Append(Klein("niet verbonden"));
+        sb.Append('\n');
+        foreach (var c in lijst)
+        {
+            bool aan = c.actief && apparaatAan;
+            sb.Append(aan ? Toets(c.knop) : UitToets(c.knop)).Append("<pos=").Append(kolom.ToString("0")).Append('>');
+            if (aan)
+            {
+                sb.Append(c.wat);
+                if (c.naar != "") sb.Append("  ").Append(Klein(c.naar));
+            }
+            else
+            {
+                sb.Append("<color=" + Donker + ">").Append(c.wat);
+                if (!c.actief && c.states.Count > 0) sb.Append("  <size=13>(state ").Append(string.Join(", ", c.states)).Append(")</size>");
+                sb.Append("</color>");
+            }
+            sb.Append('\n');
+        }
+    }
+
+    // De toetsen van de regie zelf (niet van de productie). Wat nu niet kan, is grijs.
+    string RegieTekst()
+    {
+        bool beamers = Modus.Beamers, d3 = Anaglyph3D.IsAan, tracker = Tracker.Gevonden;
+        float kolom = Breedte(regie, Toets("Shift+F4")) + 24f;
+        var sb = new StringBuilder("\n").Append(Klein("REGIE")).Append('\n').Append(HalveRegel)
+            .Append("<color=#E6E6E6><b>Keys</b></color>\n");
+        RegieRegel(sb, kolom, true, "3D (rood/blauw)  " + Klein(d3 ? "aan" : "uit"), "F3");
+        RegieRegel(sb, kolom, true, "hoofdtracking  " + Klein(Hoofdtracking.Aan ? "aan · " + Hoofdtracking.Bron : "uit"), "F4");
+        RegieRegel(sb, kolom, tracker, "hoofdtracking ijken", "Shift+F4");
+        RegieRegel(sb, kolom, d3, "3D donkerder / lichter" + (d3 ? "  " + Klein("Shift = gamma") : ""), "F5", "F6");
+        RegieRegel(sb, kolom, tracker, "tracker inmeten (3 plekken)", "F7");
+        RegieRegel(sb, kolom, beamers, "kleurtest 3D-bril", "F8");
+        RegieRegel(sb, kolom, beamers, "wanden kalibreren met content", "F9");
+        RegieRegel(sb, kolom, beamers, "hoekpunten per wand", "F11");
+        RegieRegel(sb, kolom, beamers, "beamers aan de wanden koppelen", "F12");
+        RegieRegel(sb, kolom, true, "stoppen met instellen", "Esc");
         return sb.ToString();
     }
 
-    static void AlleenBeamers(StringBuilder sb, bool beamers, string toets, string wat)
+    static void RegieRegel(StringBuilder sb, float kolom, bool aan, string wat, params string[] toetsen)
     {
-        if (beamers) sb.Append(Toets(toets)).Append("   ").Append(wat).Append('\n');
-        else sb.Append("<alpha=#66>").Append(Toets(toets)).Append("<alpha=#66>   ").Append(wat).Append("<alpha=#FF>\n");
+        for (int i = 0; i < toetsen.Length; i++) sb.Append(i > 0 ? " " : "").Append(aan ? Toets(toetsen[i]) : UitToets(toetsen[i]));
+        sb.Append("<pos=").Append(kolom.ToString("0")).Append('>');
+        if (aan) sb.Append(wat); else sb.Append("<color=" + Donker + ">").Append(wat).Append("</color>");
+        sb.Append('\n');
     }
+
+    // Een lege regel van halve hoogte (tussen de rubrieken)
+    const string HalveRegel = "<size=7>\n</size>";
+
+    // Breedte van een stukje tekst in deze tekstvak (voor de kolom met knopjes)
+    static float Breedte(TMP_Text t, string s) => t.GetPreferredValues(s).x;
 
     static string MeldingTekst()
     {

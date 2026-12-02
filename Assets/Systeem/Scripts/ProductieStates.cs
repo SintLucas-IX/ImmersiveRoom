@@ -37,7 +37,8 @@ public class Toetsactie
 
 /// <summary>
 /// Een knop op een controller van de bezoeker (links, rechts of allebei). Trigger = de knop onder de wijsvinger,
-/// grip = knijpen met de hand. Gewoonte: trigger (of A) = verder, B = terug.
+/// grip = knijpen met de hand. Gewoonte: trigger rechts = verder, trigger links = terug (VorigeState),
+/// A en B doen hetzelfde als de toetsen A en B.
 /// </summary>
 public enum ControllerKnop
 {
@@ -178,14 +179,15 @@ public class ProductieStates : MonoBehaviour
         return delen;
     }
 
-    static string KnopTekst(ControllerKnop k)
+    /// <summary>Naam van een controllerknop voor het scherm, bv. "trigger rechts", "A", "grip links".</summary>
+    public static string KnopTekst(ControllerKnop k)
     {
-        if (k == ControllerKnop.Trigger_of_A) return "knop trigger / A";
+        if (k == ControllerKnop.Trigger_of_A) return "trigger / A";
         string s = k.ToString().Replace("_links_of_rechts", "").Replace('_', ' ');
-        return "knop " + s.Replace("Trigger", "trigger").Replace("Grip", "grip");
+        return s.Replace("Trigger", "trigger").Replace("Grip", "grip");
     }
 
-    /// <summary>Terug naar de vorige state (bv. aan knop B hangen). In state 0 gebeurt er niets.</summary>
+    /// <summary>Terug naar de vorige state (bv. aan trigger links hangen). In state 0 gebeurt er niets.</summary>
     public void VorigeState()
     {
         if (HuidigeState > 0) GaNaarState(HuidigeState - 1);
@@ -313,10 +315,7 @@ public class ProductieStates : MonoBehaviour
     {
         if (states.Count == 0) return;
         var state = states[HuidigeState];
-        string tekst = "State " + HuidigeState + ": " + state.naam +
-                       "\nLaatste toets: " + laatsteToets +
-                       "\nLaatste NFC-code: " + laatsteNfcCode +
-                       "\n\nIn deze state:";
+        string tekst = "State " + HuidigeState + ": " + state.naam + "\n\nIn deze state:";
         foreach (var actie in state.toetsen)
             tekst += "\n  " + string.Join(" / ", Wanneer(actie)) + "  →  " + actie.omschrijving;
         if (inElkeState.Count > 0) tekst += "\nIn elke state:";
