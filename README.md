@@ -296,7 +296,7 @@ Ga zelf niet tussen de tracker en de base stations staan.
 
 **Experiment: het beeld volgt het hoofd (motion parallax, F4).** Normaal rekent het systeem het beeld uit vanaf één vast
 punt: het midden van de ruimte op 1,65 m. Draagt de bezoeker de tracker op een **hoofdband**, dan kan het beeld elk frame
-vanaf de plek van zijn ogen worden uitgerekend. Beweeg je dan je hoofd, dan verschuiven dichtbije dingen sneller dan verre,
+vanaf de plek van de ogen van de drager worden uitgerekend. Beweeg je dan je hoofd, dan verschuiven dichtbije dingen sneller dan verre,
 net als in het echt. Met één oog dicht geeft dat een sterk 3D-gevoel. Het klopt alleen voor de drager: anderen zien het
 beeld meebewegen.
 - **F4** = aan/uit (zo vergelijk je vast en meebewegend). Startoptie `-parallax` zet het meteen aan.
