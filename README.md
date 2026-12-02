@@ -23,7 +23,7 @@ Alleen de echte test doe je in de Immersive Room zelf.
 |---|---|
 | **Wanden (camera's)** | Vier camera's (`Wand_1` t/m `Wand_4`) in het midden van de kamer, elk kijkt naar één wand. Elke wand heeft een **Tekst** (staat uit). Plus **Video wand 1** t/m **4**: een video op die wand, in plaats van de 3D-wereld. |
 | *(regiescherm)* | Hoef je niet zelf te maken: het staat er vanzelf in elke scene. Zie hieronder. |
-| **Productie** | Het script **ProductieStates**: je verhaal of puzzel, in states. Plus de **werelden** (Wereld 1, 2, 5 Spacey, 6 Mondriaan, 7 3D-demo), de **Wereldwisselaar**, vloer, licht en geluid. |
+| **Productie** | Het script **ProductieStates**: je verhaal of puzzel, in states. Plus de **werelden** (Wereld Blokken, Vrolijk, Spacey, Mondriaan en 3D-demo), de **Wereldwisselaar**, vloer, licht en geluid. |
 
 ### Het regiescherm: Immersive Room Control
 
@@ -67,11 +67,11 @@ Knop **A** en **B** op een controller doen hetzelfde als de toetsen **A** en **B
 | State | Toetsen en knoppen |
 |---|---|
 | 0 Wachten op bezoeker | tekstblok "Druk op SPATIE"; **SPATIE / trigger rechts** start de beleving |
-| 1 Wereld 1 | **A**: blok A verdwijnt; **B**: blok B springt; **D** computergeluid; **SPATIE / trigger rechts** naar wereld 2 |
-| 2 Wereld 2 | **SPATIE / trigger rechts** naar Spacey |
-| 3 Wereld 5: Spacey | een nevel van stromende kleuren, lichtbanden, linten en sterrenstof; **SPATIE / trigger rechts** naar Mondriaan |
-| 4 Wereld 6: Mondriaan | op alle wanden worden steeds nieuwe verfvlakken over de oude heen geschilderd; **SPATIE / trigger rechts** naar de 3D-demo |
-| 5 Wereld 7: 3D-demo | in 3D, met een **rood/blauw-brilletje**; **A**: deeltjes om je heen; **B**: aanval, objecten vliegen langs je; **SPATIE / trigger rechts** video op wand 1 |
+| 1 Wereld Blokken A en B | **A**: blok A verdwijnt; **B**: blok B springt; **D** computergeluid; **SPATIE / trigger rechts** naar wereld Vrolijk |
+| 2 Wereld Vrolijk | **SPATIE / trigger rechts** naar wereld Spacey |
+| 3 Wereld Spacey | een nevel van stromende kleuren, lichtbanden, linten en sterrenstof; **SPATIE / trigger rechts** naar wereld Mondriaan |
+| 4 Wereld Mondriaan | op alle wanden worden steeds nieuwe verfvlakken over de oude heen geschilderd; **SPATIE / trigger rechts** naar wereld 3D-demo |
+| 5 Wereld 3D-demo | in 3D, met een **rood/blauw-brilletje**; **A**: deeltjes om je heen; **B**: aanval, objecten vliegen langs je; **SPATIE / trigger rechts** video op wand 1 |
 | 6 Video op wand 1 | **SPATIE / trigger rechts** video's op alle vier de wanden |
 | 7 Video op alle wanden | **SPATIE / trigger rechts** opnieuw beginnen |
 
@@ -115,14 +115,14 @@ Meer voorbeelden in `Assets/ImmersiveRoom/Scripts/Voorbeelden`:
 
 | Script | Wat | In de demo |
 |---|---|---|
-| **BlokVerdwijnt** | `Verdwijn ()` en `Verschijn ()`: object uit en aan | toets **A** (blok A); bij binnenkomen in wereld 1 komt blok A terug |
+| **BlokVerdwijnt** | `Verdwijn ()` en `Verschijn ()`: object uit en aan | toets **A** (blok A); bij binnenkomen in wereld Blokken A en B komt blok A terug |
 | **BlokSpringt** | `Spring ()`: 1 meter omhoog, de zwaartekracht (Rigidbody) laat hem terugvallen | toets **B** (blok B) |
 | **WereldWisselaar** | `GaNaar (GameObject)`: naar zwart, andere wereld aan, weer licht | toets **C** |
 
 ### Werelden: meer belevingen in één scene
 
 Een **wereld** is een leeg GameObject met de hele omgeving eronder (blokken, lampen, geluid). In de demo:
-**Wereld 1** en **Wereld 2 (vrolijk)** onder **Productie**. Er staat altijd één wereld aan; wisselen is de oude uit
+**Wereld Blokken**, **Wereld Vrolijk**, **Wereld Spacey**, **Wereld Mondriaan** en **Wereld 3D-demo** onder **Productie**. Er staat altijd één wereld aan; wisselen is de oude uit
 en de nieuwe aan (`SetActive`). Dat gaat veel sneller dan een andere Unity-scene laden, en je state machine,
 wanden en regiescherm blijven gewoon doorlopen.
 
@@ -351,7 +351,7 @@ productie gewoon door (status *SteamVR draait niet*).
    (bv. `Assets/VR-Basics/Studenten/<Voornaam>`) → **Export As Asset Package...**
    Zet **Include all scripts** **uit**, vink alleen jouw spullen aan en klik **Export**.
 2. In **dit project**: **Assets → Import Package → Custom Package...**, kies je `.unitypackage` en klik **Import**.
-3. Sleep je objecten (of prefab) in de scene onder **Productie → Wereld 1** (of maak er een eigen wereld van, zie *Werelden*),
+3. Sleep je objecten (of prefab) in de scene onder **Productie → Wereld Blokken** (of maak er een eigen wereld van, zie *Werelden*),
    en verwijder de demo-blokken.
 4. VR-onderdelen (XR Origin, controllers, grab-scripts) werken hier niet: in de Immersive Room is er geen bril.
    Laat ze weg bij het exporteren.

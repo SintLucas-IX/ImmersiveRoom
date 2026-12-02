@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 /// <summary>
 /// De sfeer van één wereld: omgevingslicht, mist, de achtergrondkleur van de wanden, het hoofdlicht en 3D (anaglyph).
 ///
-/// Zet dit script op het lege GameObject van een wereld (bv. "Wereld 5 (spacey)"). Zodra die wereld aangaat
+/// Zet dit script op het lege GameObject van een wereld (bv. "Wereld Spacey"). Zodra die wereld aangaat
 /// (WereldWisselaar → GaNaar), worden deze instellingen gebruikt. Zo kan de ene wereld donker en mistig zijn
 /// en de volgende licht en zonnig, zonder dat je iets anders hoeft te doen.
 /// </summary>

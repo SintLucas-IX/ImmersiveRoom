@@ -1455,7 +1455,7 @@ GameObject:
   - component: {fileID: 222971355}
   - component: {fileID: 222971354}
   m_Layer: 0
-  m_Name: Wereld 6 (Mondriaan)
+  m_Name: Wereld Mondriaan
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3570,7 +3570,7 @@ GameObject:
   - component: {fileID: 418107660}
   - component: {fileID: 418107659}
   m_Layer: 0
-  m_Name: Wereld 5 (spacey)
+  m_Name: Wereld Spacey
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -13466,7 +13466,7 @@ GameObject:
   - component: {fileID: 1042301006}
   - component: {fileID: 1042301007}
   m_Layer: 0
-  m_Name: Wereld 7 (3D-demo)
+  m_Name: Wereld 3D-demo
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -13977,7 +13977,7 @@ GameObject:
   - component: {fileID: 1121921821}
   - component: {fileID: 1121921822}
   m_Layer: 0
-  m_Name: Wereld 2 (vrolijk)
+  m_Name: Wereld Vrolijk
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -15744,7 +15744,7 @@ GameObject:
   - component: {fileID: 1345999014}
   - component: {fileID: 1345999015}
   m_Layer: 0
-  m_Name: Wereld 1 (vervang dit door je eigen scene)
+  m_Name: Wereld Blokken (vervang dit door je eigen scene)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -27874,7 +27874,7 @@ MonoBehaviour:
           m_Calls: []
       naarAndereState: 1
       volgendeState: 1
-  - naam: Wereld 1 (blokken A en B)
+  - naam: Wereld Blokken A en B
     bijBinnenkomen:
       m_PersistentCalls:
         m_Calls:
@@ -28002,7 +28002,7 @@ MonoBehaviour:
             m_CallState: 2
       naarAndereState: 0
       volgendeState: 0
-    - omschrijving: Naar wereld 2
+    - omschrijving: Naar wereld Vrolijk
       toets: 1
       nfcCode: 
       knop: 9
@@ -28020,7 +28020,7 @@ MonoBehaviour:
           m_Calls: []
       naarAndereState: 1
       volgendeState: 3
-  - naam: Wereld 2 (vrolijk)
+  - naam: Wereld Vrolijk
     bijBinnenkomen:
       m_PersistentCalls:
         m_Calls:
@@ -28049,7 +28049,7 @@ MonoBehaviour:
             m_BoolArgument: 0
           m_CallState: 2
     toetsen:
-    - omschrijving: Video op wand 1
+    - omschrijving: Naar wereld Spacey
       toets: 1
       nfcCode: 
       knop: 9
@@ -28058,7 +28058,7 @@ MonoBehaviour:
           m_Calls: []
       naarAndereState: 1
       volgendeState: 3
-  - naam: 'Wereld 5: Spacey'
+  - naam: Wereld Spacey
     bijBinnenkomen:
       m_PersistentCalls:
         m_Calls:
@@ -28087,7 +28087,7 @@ MonoBehaviour:
             m_BoolArgument: 0
           m_CallState: 2
     toetsen:
-    - omschrijving: Naar wereld 6 (Mondriaan)
+    - omschrijving: Naar wereld Mondriaan
       toets: 1
       nfcCode: 
       knop: 9
@@ -28096,7 +28096,7 @@ MonoBehaviour:
           m_Calls: []
       naarAndereState: 1
       volgendeState: 4
-  - naam: 'Wereld 6: Mondriaan'
+  - naam: Wereld Mondriaan
     bijBinnenkomen:
       m_PersistentCalls:
         m_Calls:
@@ -28125,7 +28125,7 @@ MonoBehaviour:
             m_BoolArgument: 0
           m_CallState: 2
     toetsen:
-    - omschrijving: Naar wereld 7 (3D-demo, rood/blauw-brilletje)
+    - omschrijving: Naar wereld 3D-demo (rood/blauw-brilletje)
       toets: 1
       nfcCode: 
       knop: 9
@@ -28134,7 +28134,7 @@ MonoBehaviour:
           m_Calls: []
       naarAndereState: 1
       volgendeState: 5
-  - naam: 'Wereld 7: 3D-demo (rood/blauw-brilletje)'
+  - naam: Wereld 3D-demo (rood/blauw-brilletje)
     bijBinnenkomen:
       m_PersistentCalls:
         m_Calls:
