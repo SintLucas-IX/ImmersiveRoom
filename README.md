@@ -294,6 +294,18 @@ Tracker 3.0 3,75 cm) van beide muren af, en daar rekent het systeem zelf mee. He
 tracker gevolgd wordt. Net neergelegd ziet hij de base stations soms even niet: na F7 wacht het systeem tot 10 seconden.
 Ga zelf niet tussen de tracker en de base stations staan.
 
+**Experiment: het beeld volgt het hoofd (motion parallax, F4).** Normaal rekent het systeem het beeld uit vanaf één vast
+punt: het midden van de ruimte op 1,65 m. Draagt de bezoeker de tracker op een **hoofdband**, dan kan het beeld elk frame
+vanaf de plek van zijn ogen worden uitgerekend. Beweeg je dan je hoofd, dan verschuiven dichtbije dingen sneller dan verre,
+net als in het echt. Met één oog dicht geeft dat een sterk 3D-gevoel. Het klopt alleen voor de drager: anderen zien het
+beeld meebewegen.
+- **F4** = aan/uit (zo vergelijk je vast en meebewegend). Startoptie `-parallax` zet het meteen aan.
+- **Shift+F4** = ijken: de drager staat stil en kijkt recht naar wand 1. Daarna weet het systeem hoe de tracker op het hoofd
+  zit (standaard: 12 cm boven en 8 cm achter de ogen; aan te passen in `C:\Users\Public\ImmersiveRoom\hoofdtracking.json`).
+- Zonder tracker (Editor, laptop) beweegt een denkbeeldig hoofd heen en weer, zodat je het effect op het bedienscherm ziet.
+- Het werkt het best met dingen **dichtbij** (0,3-2 m van de kijker, tussen ± 1 en 2,5 m hoogte: vloer en plafond worden niet
+  geprojecteerd) voor een verre achtergrond.
+
 **SteamVR klaarzetten op de regie-pc (docent, eenmalig):**
 
 1. Installeer **Steam** en daarin **SteamVR**. Steek de dongle in de pc, zet de tracker aan en koppel hem

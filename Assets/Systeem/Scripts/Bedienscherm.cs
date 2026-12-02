@@ -71,8 +71,8 @@ public class Bedienscherm : MonoBehaviour
         extra = Tekst(wortel, "", 24, TextAnchor.UpperLeft, new Color(0.6f, 0.9f, 1f));
         toetsen = Tekst(wortel, "", 20, TextAnchor.LowerLeft, new Color(0.6f, 0.6f, 0.6f));
         toetsen.text = Modus.Beamers
-            ? "F3 = 3D aan/uit    F7 = tracker kalibreren    F8 = kleurtest 3D-bril    F9 = kalibreren    F12 = beamers aan de wanden koppelen"
-            : "F3 = 3D aan/uit    F7 = tracker kalibreren    (F9 en F12 werken alleen met de beamers in de Immersive Room)";
+            ? "F3 = 3D aan/uit    F4 = hoofdtracking    F7 = tracker kalibreren    F8 = kleurtest 3D-bril    F9 = kalibreren    F12 = beamers aan de wanden koppelen"
+            : "F3 = 3D aan/uit    F4 = hoofdtracking    F7 = tracker kalibreren    (F9 en F12 werken alleen met de beamers in de Immersive Room)";
         kop.text = Modus.Beamers
             ? "IMMERSIVE ROOM  -  bedienscherm: zo zien de vier wanden eruit"
             : "SIMULATIE  -  zo zien de vier wanden eruit in de Immersive Room (geen beamers nodig)";

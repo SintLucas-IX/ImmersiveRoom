@@ -374,7 +374,8 @@ public class WandKalibratie : MonoBehaviour
     void Venster(int i, out float d, out float links, out float rechts, out float onder, out float boven)
     {
         float B = ruimte.breedteWand1, L = ruimte.breedteWand2;      // B = afstand wand 2-4, L = afstand wand 1-3
-        float kx = ruimte.kijkpuntNaarWand2, kz = ruimte.kijkpuntNaarWand1;
+        float kx = ruimte.kijkpuntNaarWand2, kz = ruimte.kijkpuntNaarWand1, oog = ruimte.ooghoogte;
+        if (kijkpunt.HasValue) { kx += kijkpunt.Value.x; kz += kijkpunt.Value.z; oog = kijkpunt.Value.y; }
         switch (i)
         {
             case 0: d = L / 2 - kz; links = -B / 2 - kx; rechts = B / 2 - kx; break;     // wand 1, rechts = +X
@@ -382,8 +383,23 @@ public class WandKalibratie : MonoBehaviour
             case 2: d = L / 2 + kz; links = -(B / 2 - kx); rechts = B / 2 + kx; break;   // wand 3, rechts = -X
             default: d = B / 2 + kx; links = -L / 2 - kz; rechts = L / 2 - kz; break;    // wand 4, rechts = +Z
         }
-        onder = -ruimte.ooghoogte;
-        boven = ruimte.hoogte - ruimte.ooghoogte;
+        onder = -oog;
+        boven = ruimte.hoogte - oog;
+    }
+
+    // Kijkpunt dat het hoofd volgt (Hoofdtracking): x naar wand 2, y = ooghoogte, z naar wand 1, t.o.v. het midden. Null = vast kijkpunt.
+    Vector3? kijkpunt;
+
+    /// <summary>
+    /// Laat de wanden het beeld uitrekenen vanaf deze plek van de ogen (x naar wand 2, y = hoogte boven de vloer, z naar wand 1,
+    /// midden van de ruimte = 0). Null = weer het vaste kijkpunt. Wordt elk frame aangeroepen door Hoofdtracking.
+    /// </summary>
+    public static void ZetKijkpunt(Vector3? ogen)
+    {
+        if (instantie == null) return;
+        if (instantie.kijkpunt == ogen) return;
+        instantie.kijkpunt = ogen;
+        for (int i = 0; i < AantalWanden; i++) instantie.ZetCamera(i);
     }
 
     void ZetCamera(int i)
@@ -392,9 +408,13 @@ public class WandKalibratie : MonoBehaviour
         if (w.camera == null) return;
         var cam = w.camera;
 
-        // Camera op de plek van het oog van de kijker (in de scene: midden van de ruimte op 1,65 m)
-        if (!basisPositie.ContainsKey(cam)) basisPositie[cam] = cam.transform.position;
-        cam.transform.position = basisPositie[cam] + new Vector3(ruimte.kijkpuntNaarWand2, ruimte.ooghoogte - SceneOoghoogte, ruimte.kijkpuntNaarWand1);
+        // Camera op de plek van het oog van de kijker (in de scene: midden van de ruimte op 1,65 m). Alleen het verschil met de
+        // vorige keer verschuiven: zo mag een script de camera's (of hun ouder) ook zelf bewegen.
+        var oogPlek = new Vector3(ruimte.kijkpuntNaarWand2, ruimte.ooghoogte - SceneOoghoogte, ruimte.kijkpuntNaarWand1);
+        if (kijkpunt.HasValue) oogPlek = new Vector3(ruimte.kijkpuntNaarWand2 + kijkpunt.Value.x, kijkpunt.Value.y - SceneOoghoogte, ruimte.kijkpuntNaarWand1 + kijkpunt.Value.z);
+        basisPositie.TryGetValue(cam, out var vorige);
+        cam.transform.position += oogPlek - vorige;
+        basisPositie[cam] = oogPlek;
 
         Venster(i, out float d, out float links, out float rechts, out float onder, out float boven);
         d = Mathf.Max(0.1f, d);

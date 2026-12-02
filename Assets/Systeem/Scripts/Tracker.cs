@@ -42,6 +42,9 @@ public class Tracker : MonoBehaviour
     /// <summary>Korte status voor het bedienscherm, bv. "SteamVR draait niet".</summary>
     public static string Status { get; private set; } = "";
 
+    /// <summary>Seconden vooruit voorspellen (Hoofdtracking zet dit; 0 = de plek van nu).</summary>
+    public static float Vooruit { get; set; }
+
     const Key KalibratieToets = Key.F7;
     const float OpnieuwProberen = 5f;       // seconden tussen pogingen om SteamVR te vinden
     const float MeetDuur = 1f;              // seconden meten (gemiddelde) per hoek
@@ -212,7 +215,7 @@ public class Tracker : MonoBehaviour
         }
 
         // Ruwe posities (zonder SteamVR-kamerinstelling): de kalibratie hieronder bepaalt waar de ruimte ligt
-        leesPoses(2 /* RawAndUncalibrated */, 0f, poses, (uint)poses.Length);
+        leesPoses(2 /* RawAndUncalibrated */, Vooruit, poses, (uint)poses.Length);
 
         bool zoeken = Time.unscaledTime >= trackerZoeken;
         LeesControllers(zoeken);
@@ -532,6 +535,7 @@ public class Tracker : MonoBehaviour
                       "\nTip: sta niet tussen de tracker en de base stations.\nEsc = stoppen</color>");
         }
         if (Time.unscaledTime < meldingTot) sb.Append("\n\n<color=#FFD700>" + melding + "</color>");
+        sb.Append("\n\n" + Hoofdtracking.StatusTekst);
         return sb.ToString();
     }
 
