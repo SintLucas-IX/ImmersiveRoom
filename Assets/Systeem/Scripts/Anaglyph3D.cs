@@ -16,6 +16,16 @@ public class Anaglyph3D : MonoBehaviour
     [Tooltip("3D aan of uit.")]
     public bool aan = false;
 
+    /// <summary>Waar als 3D nu aan staat (voor het regiescherm).</summary>
+    public static bool IsAan
+    {
+        get
+        {
+            foreach (var a in FindObjectsByType<Anaglyph3D>(FindObjectsSortMode.None)) if (a.aan && a.isActiveAndEnabled) return true;
+            return false;
+        }
+    }
+
     [Tooltip("Welk brilletje en welke weergave? Rood glas zit links.\n" +
              "Rood Cyaan Grijs: rustigst en lichtst (aanrader). Kleur: houdt de sfeer. Dubois: kleur met minder spookbeelden.\n" +
              "Rood Blauw: voor brilletjes met een blauw (geen cyaan) glas.")]

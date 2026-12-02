@@ -35,9 +35,13 @@ public class Toetsactie
     public int volgendeState;
 }
 
-/// <summary>Een knop op een controller van de bezoeker (A of B, links, rechts of allebei).</summary>
+/// <summary>
+/// Een knop op een controller van de bezoeker (links, rechts of allebei). Trigger = de knop onder de wijsvinger,
+/// grip = knijpen met de hand. Gewoonte: trigger (of A) = verder, B = terug.
+/// </summary>
 public enum ControllerKnop
 {
+    // Nieuwe knoppen altijd onderaan toevoegen: Unity bewaart het nummer, niet de naam.
     [InspectorName("Geen")] Geen,
     [InspectorName("A (links of rechts)")] A_links_of_rechts,
     [InspectorName("A links")] A_links,
@@ -45,6 +49,13 @@ public enum ControllerKnop
     [InspectorName("B (links of rechts)")] B_links_of_rechts,
     [InspectorName("B links")] B_links,
     [InspectorName("B rechts")] B_rechts,
+    [InspectorName("Trigger (links of rechts)")] Trigger_links_of_rechts,
+    [InspectorName("Trigger links")] Trigger_links,
+    [InspectorName("Trigger rechts")] Trigger_rechts,
+    [InspectorName("Grip (links of rechts)")] Grip_links_of_rechts,
+    [InspectorName("Grip links")] Grip_links,
+    [InspectorName("Grip rechts")] Grip_rechts,
+    [InspectorName("Trigger of A (links of rechts) = verder")] Trigger_of_A,
 }
 
 /// <summary>
@@ -88,30 +99,39 @@ public class ProductieStates : MonoBehaviour
     /// <summary>De tekst over de huidige state (die toont het bedienscherm vanzelf).</summary>
     public static string InfoTekst { get; private set; } = "";
 
+    /// <summary>De ProductieStates van de scene die nu speelt (voor het regiescherm). Null = geen.</summary>
+    public static ProductieStates Actief { get; private set; }
+
+    /// <summary>De laatst gedrukte toets of knop en de laatst gescande NFC-code (voor het regiescherm).</summary>
+    public static string LaatsteToets => laatsteToets;
+    public static string LaatsteNfcCode => laatsteNfcCode;
+
     // NFC-lezers typen hun code heel snel achter elkaar, gevolgd door Enter.
     string nfcBuffer = "";
     float laatsteTekenTijd;
-    string laatsteToets = "-";
-    string laatsteNfcCode = "-";
+    static string laatsteToets = "-";
+    static string laatsteNfcCode = "-";
 
     void OnEnable()
     {
+        Actief = this;
         if (Keyboard.current != null) Keyboard.current.onTextInput += BijTeken;
         Tracker.KnopIngedrukt += BijKnop;
     }
 
     void OnDisable()
     {
+        if (Actief == this) Actief = null;
         if (Keyboard.current != null) Keyboard.current.onTextInput -= BijTeken;
         Tracker.KnopIngedrukt -= BijKnop;
     }
 
-    // Knop A of B op een controller (komt van de Tracker, via SteamVR)
+    // Een knop op een controller (komt van de Tracker, via SteamVR): 'A', 'B', 'T' (trigger) of 'G' (grip)
     void BijKnop(Tracker.Controller controller, char letter)
     {
         if (states.Count == 0 || WandIndeling.BezigMetInstellen || WandKalibratie.Bezig) return;
         bool links = controller == Tracker.Links;
-        laatsteToets = "knop " + letter + (links ? " links" : " rechts");
+        laatsteToets = Tracker.KnopNaam(letter) + (links ? " links" : " rechts");
         foreach (var lijst in new[] { states[HuidigeState].toetsen, inElkeState })
         {
             foreach (var actie in lijst)
@@ -136,19 +156,39 @@ public class ProductieStates : MonoBehaviour
             case ControllerKnop.B_links_of_rechts: return letter == 'B';
             case ControllerKnop.B_links: return letter == 'B' && links;
             case ControllerKnop.B_rechts: return letter == 'B' && !links;
+            case ControllerKnop.Trigger_links_of_rechts: return letter == 'T';
+            case ControllerKnop.Trigger_links: return letter == 'T' && links;
+            case ControllerKnop.Trigger_rechts: return letter == 'T' && !links;
+            case ControllerKnop.Grip_links_of_rechts: return letter == 'G';
+            case ControllerKnop.Grip_links: return letter == 'G' && links;
+            case ControllerKnop.Grip_rechts: return letter == 'G' && !links;
+            case ControllerKnop.Trigger_of_A: return letter == 'T' || letter == 'A';
             default: return false;
         }
     }
 
-    // Hoe een actie op het bedienscherm staat, bv. "Space / knop A (links of rechts)"
-    static string Wanneer(Toetsactie actie)
+    /// <summary>Hoe een actie op het regiescherm staat: de toets of NFC-code en de knop, bv. { "Space", "trigger / A" }.</summary>
+    public static List<string> Wanneer(Toetsactie actie)
     {
         var delen = new List<string>();
         if (!string.IsNullOrWhiteSpace(actie.nfcCode)) delen.Add("NFC " + actie.nfcCode);
         else if (actie.toets != Key.None) delen.Add(actie.toets.ToString());
-        if (actie.knop != ControllerKnop.Geen)
-            delen.Add("knop " + actie.knop.ToString().Replace("_links_of_rechts", " (links of rechts)").Replace('_', ' '));
-        return delen.Count > 0 ? string.Join(" / ", delen) : "-";
+        if (actie.knop != ControllerKnop.Geen) delen.Add(KnopTekst(actie.knop));
+        if (delen.Count == 0) delen.Add("-");
+        return delen;
+    }
+
+    static string KnopTekst(ControllerKnop k)
+    {
+        if (k == ControllerKnop.Trigger_of_A) return "knop trigger / A";
+        string s = k.ToString().Replace("_links_of_rechts", "").Replace('_', ' ');
+        return "knop " + s.Replace("Trigger", "trigger").Replace("Grip", "grip");
+    }
+
+    /// <summary>Terug naar de vorige state (bv. aan knop B hangen). In state 0 gebeurt er niets.</summary>
+    public void VorigeState()
+    {
+        if (HuidigeState > 0) GaNaarState(HuidigeState - 1);
     }
 
     void Start()
@@ -278,10 +318,10 @@ public class ProductieStates : MonoBehaviour
                        "\nLaatste NFC-code: " + laatsteNfcCode +
                        "\n\nIn deze state:";
         foreach (var actie in state.toetsen)
-            tekst += "\n  " + Wanneer(actie) + "  →  " + actie.omschrijving;
+            tekst += "\n  " + string.Join(" / ", Wanneer(actie)) + "  →  " + actie.omschrijving;
         if (inElkeState.Count > 0) tekst += "\nIn elke state:";
         foreach (var actie in inElkeState)
-            tekst += "\n  " + Wanneer(actie) + "  →  " + actie.omschrijving;
+            tekst += "\n  " + string.Join(" / ", Wanneer(actie)) + "  →  " + actie.omschrijving;
         InfoTekst = tekst;
         if (infoBedienscherm != null) infoBedienscherm.text = tekst;
     }

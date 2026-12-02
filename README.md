@@ -2,7 +2,8 @@
 
 Startproject (Unity) voor de **Immersive Room** van IX SintLucas: een ruimte met **4 wanden en 4 beamers**.
 Je bouwt een beleving in Unity; elke wand toont wat de camera voor die wand ziet. Een vijfde scherm is het
-**bedienscherm**: daarop zie je alle vier de wanden naast elkaar, plus in welke state de productie is.
+**regiescherm** (*Immersive Room Control*): daarop zie je alle vier de wanden naast elkaar, de verbonden apparaten, en in
+welke state de productie is met alle toetsen en knoppen.
 
 **Je hebt de Immersive Room niet nodig om te werken.** Druk op je eigen laptop gewoon op **Play**: het Game-venster toont
 dan de vier wanden naast elkaar, precies zoals ze in de Immersive Room op de beamers komen (de **simulatie**).
@@ -21,8 +22,23 @@ Alleen de echte test doe je in de Immersive Room zelf.
 | Onderdeel in de scene | Wat het doet |
 |---|---|
 | **Wanden (camera's)** | Vier camera's (`Wand_1` t/m `Wand_4`) in het midden van de kamer, elk kijkt naar één wand. Elke wand heeft een **Tekst** (staat uit). Plus **Video wand 1** t/m **4**: een video op die wand, in plaats van de 3D-wereld. |
-| *(bedienscherm)* | Hoef je niet zelf te maken: het staat er vanzelf in elke scene. De vier wanden naast elkaar en de **info**: welke state, laatste toets, laatste NFC-code. |
+| *(regiescherm)* | Hoef je niet zelf te maken: het staat er vanzelf in elke scene. Zie hieronder. |
 | **Productie** | Het script **ProductieStates**: je verhaal of puzzel, in states. Plus de **werelden** (Wereld 1, 2, 5 Spacey, 6 Mondriaan, 7 3D-demo), de **Wereldwisselaar**, vloer, licht en geluid. |
+
+### Het regiescherm: Immersive Room Control
+
+Op het scherm van de pc (in de Editor: het Game-venster *Display 1*) staat vanzelf:
+
+- bovenaan de **vier wanden** naast elkaar (wand 4, 1, 2, 3), zoals ze op de beamers komen;
+- links **Verbonden apparaten**: SteamVR, de Vive Tracker, de controllers (met batterij), de base stations, en elk
+  toetsenbord, ESP32/Arduino of NFC-lezer dat aan de pc hangt (USB of Bluetooth);
+- rechts de **state** waarin de productie is, met daaronder de **controls**: de toetsen, NFC-tags en controllerknoppen van
+  deze state en van *in elke state*, en de toetsen van de **regie** zelf (F3, F4, F7, ...).
+
+**Eigen namen voor apparaten (docent).** Elk toetsenbord dat de pc ooit zag, staat met zijn vaste kenmerk (Bluetooth-adres,
+of VID/PID bij USB) in `C:\Users\Public\ImmersiveRoom\apparaten.json`. Vul daar bij `"naam"` een eigen naam in, bv.
+`"Knoppenkast"` of `"NFC-lezer"`: het regiescherm toont dan die naam. Opnieuw bouwen is niet nodig (wel de productie herstarten).
+In de build ziet het regiescherm ook van welk apparaat de laatste toets kwam, bv. *Laatste toets: B (Knoppenkast)*.
 
 ### States: je storyboard
 
@@ -40,22 +56,25 @@ Alles stel je in bij **Productie → ProductieStates** in de Inspector:
 
 Het voorbeeld in de demo:
 
-**SPATIE** (of knop **A** op een controller) gaat altijd naar de volgende state; na de laatste state begint het weer bij 0.
+**SPATIE** (of de **trigger** of knop **A** op een controller) gaat altijd naar de volgende state; na de laatste state begint
+het weer bij 0. Knop **B** op een controller gaat terug naar de vorige state.
 
 | State | Toetsen en knoppen |
 |---|---|
-| 0 Wachten op bezoeker | tekstblok "Druk op SPATIE"; **SPATIE / A** start de beleving |
-| 1 Wereld 1 | **A** of knop **B links**: blok A verdwijnt; **B** of knop **B rechts**: blok B springt; **D** computergeluid; **SPATIE / A** naar wereld 2 |
+| 0 Wachten op bezoeker | tekstblok "Druk op SPATIE"; **SPATIE / trigger / A** start de beleving |
+| 1 Wereld 1 | **A** of **grip links**: blok A verdwijnt; **B** of **grip rechts**: blok B springt; **D** computergeluid; **SPATIE / A** naar wereld 2 |
 | 2 Wereld 2 | **SPATIE / A** naar Spacey |
 | 3 Wereld 5: Spacey | een nevel van stromende kleuren, lichtbanden, linten en sterrenstof; **SPATIE / A** naar Mondriaan |
 | 4 Wereld 6: Mondriaan | op alle wanden worden steeds nieuwe verfvlakken over de oude heen geschilderd; **SPATIE / A** naar de 3D-demo |
-| 5 Wereld 7: 3D-demo | in 3D, met een **rood/blauw-brilletje**; **A** of knop **B links**: deeltjes om je heen; **B** of knop **B rechts**: aanval, objecten vliegen langs je; **SPATIE / A** video op wand 1 |
+| 5 Wereld 7: 3D-demo | in 3D, met een **rood/blauw-brilletje**; **A** of **grip links**: deeltjes om je heen; **B** of **grip rechts**: aanval, objecten vliegen langs je; **SPATIE / A** video op wand 1 |
 | 6 Video op wand 1 | **SPATIE / A** video's op alle vier de wanden |
 | 7 Video op alle wanden | **SPATIE / A** opnieuw beginnen |
 
 Een knop op een controller koppel je net als een toets: kies bij een toetsactie in de Inspector een **Knop**
-(A of B; links, rechts of allebei). De controllers (bv. Valve Index) werken via SteamVR, net als de tracker.
-Het bedienscherm toont de laatst ingedrukte knop.
+(A, B, trigger of grip; links, rechts of allebei, of **Trigger of A = verder**). De controllers (bv. Valve Index) werken via
+SteamVR, net als de tracker. Gewoonte voor bezoekers: **trigger** (wijsvinger) = verder, **B** = terug, **grip** (knijpen) =
+iets doen in de wereld. Terug naar de vorige state: actie **ProductieStates → VorigeState** (zie *In elke state* in de demo).
+Het regiescherm toont de laatst ingedrukte knop.
 
 Liever programmeren? Kijk naar `Assets/Systeem/Scripts/VoorbeeldStatesInCode.cs`.
 
@@ -99,7 +118,7 @@ Meer voorbeelden in `Assets/ImmersiveRoom/Scripts/Voorbeelden`:
 Een **wereld** is een leeg GameObject met de hele omgeving eronder (blokken, lampen, geluid). In de demo:
 **Wereld 1** en **Wereld 2 (vrolijk)** onder **Productie**. Er staat altijd één wereld aan; wisselen is de oude uit
 en de nieuwe aan (`SetActive`). Dat gaat veel sneller dan een andere Unity-scene laden, en je state machine,
-wanden en bedienscherm blijven gewoon doorlopen.
+wanden en regiescherm blijven gewoon doorlopen.
 
 - Zet al je werelden in de lijst **Werelden** van **Productie → Wereldwisselaar**.
 - In een state: **+** bij de acties, sleep **Wereldwisselaar** in het vakje, kies `WereldWisselaar → GaNaar (GameObject)`
@@ -122,7 +141,7 @@ De nummers 3 en 4 ontbreken hier: die werelden (kerk, onder water) gebruiken bet
 
 - Voor Unity is alles **gewone toetsenbordinvoer**: een (Bluetooth-)toetsenbord, een ESP32 of Arduino die zich als
   toetsenbord voordoet, of een **USB-NFC-lezer** in toetsenbordmodus.
-- Een NFC-lezer typt de **code van de tag** en daarna Enter. Scan je tag: de code staat op het bedienscherm
+- Een NFC-lezer typt de **code van de tag** en daarna Enter. Scan je tag: de code staat op het regiescherm
   (*Laatste NFC-code*) en in de Console. Kopieer die naar **Nfc Code** in de Inspector.
 - Toetsen die heel snel achter elkaar komen (zoals een NFC-lezer typt) worden als NFC-code gezien en niet als losse toetsen.
   Een losse toets wordt daarom 0,08 seconde later uitgevoerd.
@@ -148,7 +167,7 @@ Elke wand toont dan een 3D-beeld voor een brilletje met **rood glas links**. Kie
 - **Focus Afstand**: op die afstand (in meter) ligt iets precies *op* de wand. Verder weg ligt achter de wand
   (rustig, de wand is een raam), dichterbij komt naar je toe (wow, maar vermoeiend als het te veel is).
 - **Helderheid** en **Gamma**: maak het beeld lichter als het door het brilletje te donker is.
-- Het bedienscherm toont hetzelfde 3D-beeld als de wanden (zonder brilletje zie je dan rood/blauw).
+- Het regiescherm toont hetzelfde 3D-beeld als de wanden (zonder brilletje zie je dan rood/blauw).
 - Elke wand wordt dan drie keer getekend: bij een zware scene kan het trager worden.
 
 **Zo wordt 3D mooi:**
@@ -210,11 +229,11 @@ Van bovenaf gezien, met de klok mee (links/rechts gezien vanaf de pc, de ruimte 
 
 In Unity hoef je verder niets te doen. **Simulatie of beamers?** In de Editor is het altijd de simulatie. Een build (`.exe`)
 kiest zelf: op de pc van de Immersive Room (5 schermen) gaat elke wand naar zijn beamer en is het eerste scherm het
-bedienscherm; op een laptop is het de simulatie. Forceren kan met de startoptie `-simulatie` of `-beamers`.
+regiescherm; op een laptop is het de simulatie. Forceren kan met de startoptie `-simulatie` of `-beamers`.
 
 **De ingang (wand 4).** Wand 4 is als muur maar ± 2,4 m breed; links ervan (naast wand 3) zit de ingang. De beamer van wand 4
 schijnt wel over de hele breedte (3,27 m, zodat wand 4 netjes aansluit op wand 3), maar het stuk van de ingang blijft altijd
-zwart, ook op het bedienscherm. Zet dus niets belangrijks in het linkerdeel van wand 4. In de video van wand 4 (1308 × 1080) is
+zwart, ook op het regiescherm. Zet dus niets belangrijks in het linkerdeel van wand 4. In de video van wand 4 (1308 × 1080) is
 dat de linker **330 pixels**. De breedte van de muur (2,445 m, op de beamer afgesteld) staat in `wandkalibratie.json` bij `ruimte` → `breedteWand4` (0 = geen ingang).
 
 De template kent de Immersive Room op school al: de maten (gemeten met de tracker: wand 1/3 3,14 m, wand 2/4 3,27 m; muur wand 4 2,445 m, hoogte 2,70 m, ooghoogte 1,65 m),
@@ -230,9 +249,9 @@ Esc = stoppen zonder opslaan. Bewaard in `C:\Users\Public\ImmersiveRoom\wandkali
 
 **Docent: welke beamer is welke wand? (F12, alleen in de build)**
 Windows nummert de beamers in een eigen volgorde. Druk in de build op **F12**: elke beamer toont een grote letter
-(A t/m D). Het bedienscherm vraagt per wand welke letter erop staat. De indeling wordt bewaard in
+(A t/m D). Het regiescherm vraagt per wand welke letter erop staat. De indeling wordt bewaard in
 `C:\Users\Public\ImmersiveRoom\wandindeling.json` en geldt voor elke build op die pc. Backspace = vorige stap, Esc = stoppen.
-Staat er linksonder op het bedienscherm een rode balk "Wandindeling niet ingesteld", dan is dit nog niet gedaan.
+Staat er linksonder op het regiescherm een rode balk "Wandindeling niet ingesteld", dan is dit nog niet gedaan.
 
 **Docent: het beamerbeeld op de wand leggen (F11, alleen in de build, zelden nodig)**
 Alleen als een beamer verschoven is en zijn beeld niet meer precies op de wand valt. Unity vervormt het beeld; de beamers
@@ -257,7 +276,7 @@ Studenten hoeven met F9, F11 en F12 niets te doen.
 
 In de Immersive Room hangen twee **HTC Vive Base Stations**. De bezoeker draagt een **Vive Tracker** aan een hoofdband;
 de tracker praat via een USB-dongle met de regie-pc. Het systeem leest de tracker uit via **SteamVR** (zonder bril).
-Op het bedienscherm staat rechts **Tracker: gevonden** met de plek, of **niet gevonden** met de reden.
+Op het regiescherm staat onder **Verbonden apparaten** of de tracker gevonden is, met de plek of de reden.
 Zonder SteamVR of tracker (bv. op je laptop) loopt alles gewoon door.
 
 **In je eigen script:**
@@ -280,17 +299,17 @@ if (Tracker.Gevonden)
 | `Tracker.Links`, `Tracker.Rechts` | de controllers (bv. Valve Index), elk met `.Gevonden`, `.Positie`, `.VanafHoek` en `.Rotatie` |
 
 **Controllers.** Twee controllers (bv. Valve Index) worden ook gevolgd, als ze aan staan en in SteamVR gekoppeld zijn
-(elke controller een eigen dongle). Het bedienscherm toont onder **Controllers** per hand: gevonden (met de plek), *ziet de
-base stations niet*, of *niet gevonden*. Voorbeeld: `if (Tracker.Rechts.Gevonden) { Vector3 hand = Tracker.Rechts.Positie; }`
+(elke controller een eigen dongle). Het regiescherm toont per hand: gevonden (met de plek en de batterij) of *ziet de
+base stations niet*; een controller die uit staat, staat er niet. Voorbeeld: `if (Tracker.Rechts.Gevonden) { Vector3 hand = Tracker.Rechts.Positie; }`
 
-**Inmeten (docent, eenmalig, F7).** Druk **F7** en volg het bedienscherm. Leg de tracker telkens plat op de vloer en druk
+**Inmeten (docent, eenmalig, F7).** Druk **F7** en volg het regiescherm. Leg de tracker telkens plat op de vloer en druk
 **F7**: (1) in de hoek **wand 4 / wand 1**, tegen beide muren; (2) in de hoek **wand 2 / wand 3**, tegen beide muren;
 (3) ongeveer **halverwege wand 2**, tegen de muur. Het nulpunt (hoek wand 1 / wand 2) rekent het systeem zelf uit: daarboven
 hangt een base station, dat niet recht naar beneden kijkt. Het resultaat (ook de gemeten breedte van wand 1 en 2) staat op het
-bedienscherm en wordt bewaard in
+regiescherm en wordt bewaard in
 `C:\Users\Public\ImmersiveRoom\trackerkalibratie.json`. **Esc** stopt het inmeten.
 Leg de tracker met het lampje naar boven. SteamVR meet het midden van de onderkant; dat ligt een straal (Vive Tracker 5 cm,
-Tracker 3.0 3,75 cm) van beide muren af, en daar rekent het systeem zelf mee. Het bedienscherm toont tijdens het inmeten of de
+Tracker 3.0 3,75 cm) van beide muren af, en daar rekent het systeem zelf mee. Het regiescherm toont tijdens het inmeten of de
 tracker gevolgd wordt. Net neergelegd ziet hij de base stations soms even niet: na F7 wacht het systeem tot 10 seconden.
 Ga zelf niet tussen de tracker en de base stations staan.
 
@@ -302,7 +321,7 @@ beeld meebewegen.
 - **F4** = aan/uit (zo vergelijk je vast en meebewegend). Startoptie `-parallax` zet het meteen aan.
 - **Shift+F4** = ijken: de drager staat stil en kijkt recht naar wand 1. Daarna weet het systeem hoe de tracker op het hoofd
   zit (standaard: 12 cm boven en 8 cm achter de ogen; aan te passen in `C:\Users\Public\ImmersiveRoom\hoofdtracking.json`).
-- Zonder tracker (Editor, laptop) beweegt een denkbeeldig hoofd heen en weer, zodat je het effect op het bedienscherm ziet.
+- Zonder tracker (Editor, laptop) beweegt een denkbeeldig hoofd heen en weer, zodat je het effect op het regiescherm ziet.
 - Het werkt het best met dingen **dichtbij** (0,3-2 m van de kijker, tussen ± 1 en 2,5 m hoogte: vloer en plafond worden niet
   geprojecteerd) voor een verre achtergrond.
 
@@ -315,7 +334,7 @@ beeld meebewegen.
 3. Zet de lege bril-driver aan: in
    `C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\null\resources\settings\default.vrsettings`
    bij `"driver_null"`: `"enable" : true`.
-4. Start SteamVR. Het bedienscherm moet nu **gevonden** tonen. Staat er *SteamVR wil een bril*, dan klopt stap 2 of 3 niet.
+4. Start SteamVR. Het regiescherm moet nu **gevonden** tonen. Staat er *SteamVR wil een bril*, dan klopt stap 2 of 3 niet.
 
 SteamVR hoeft niet eerst te draaien: de productie zoekt elke 5 seconden opnieuw. Sluit je SteamVR af, dan loopt de
 productie gewoon door (status *SteamVR draait niet*).
@@ -336,7 +355,7 @@ productie gewoon door (status *SteamVR draait niet*).
 | Map | Inhoud |
 |---|---|
 | `Assets/ImmersiveRoom/` | **Van jou**: scenes, materialen, audio, video, en `Studenten/<Voornaam>` voor je eigen werk. |
-| `Assets/Systeem/` | **Niet aankomen**: de scripts die de wanden, het bedienscherm, de beamers, de video's en de tracker regelen. |
+| `Assets/Systeem/` | **Niet aankomen**: de scripts die de wanden, het regiescherm, de beamers, de video's en de tracker regelen. |
 
 ## Bronnen
 

@@ -60,7 +60,7 @@ public class Hoofdtracking : MonoBehaviour
         if (Array.IndexOf(Environment.GetCommandLineArgs(), "-parallax") >= 0) Aan = true;
     }
 
-    void Awake() => Laad();
+    void Awake() { instantie = this; Laad(); }
 
     void Update()
     {
@@ -154,22 +154,21 @@ public class Hoofdtracking : MonoBehaviour
 
     void Meld(string s, float duur) { melding = s; meldingTot = Time.unscaledTime + duur; Debug.Log("[Hoofdtracking] " + s); }
 
-    /// <summary>Regel voor het bedienscherm.</summary>
-    public static string StatusTekst
+    /// <summary>Waar het kijkpunt nu vandaan komt (voor het regiescherm), bv. "tracker" of "denkbeeldig hoofd".</summary>
+    public static string Bron =>
+        Proefplek.HasValue ? "proefplek"
+        : Tracker.Gevonden && Tracker.Gekalibreerd ? (ins.geijkt ? "tracker" : "tracker, nog niet geijkt (Shift+F4)")
+        : !Modus.Beamers ? "denkbeeldig hoofd (geen tracker)" : "tracker kwijt: midden";
+
+    /// <summary>Melding van de hoofdtracking voor het regiescherm (leeg = geen).</summary>
+    public static string MeldingNu
     {
         get
         {
-            var i = FindAnyObjectByType<Hoofdtracking>();
-            string s = "<b>Hoofdtracking (F4):</b> " + (Aan ? "<color=#7CFC00>aan</color>" : "uit");
-            if (Aan)
-            {
-                string bron = Proefplek.HasValue ? "proefplek" : Tracker.Gevonden && Tracker.Gekalibreerd ? (ins.geijkt ? "tracker" : "tracker, nog niet geijkt (Shift+F4)")
-                            : !Modus.Beamers ? "denkbeeldig hoofd (geen tracker)" : "tracker kwijt: midden";
-                s += "  " + bron + "  ogen " + Kijkpunt.z.ToString("+0.00;-0.00") + " naar wand 1, " + Kijkpunt.x.ToString("+0.00;-0.00") +
-                     " naar wand 2, hoogte " + Kijkpunt.y.ToString("0.00") + " m";
-            }
-            if (i != null && Time.unscaledTime < i.meldingTot) s += "\n<color=#FFD700>" + i.melding + "</color>";
-            return s;
+            var i = instantie;
+            return i != null && Time.unscaledTime < i.meldingTot ? i.melding : "";
         }
     }
+
+    static Hoofdtracking instantie;
 }

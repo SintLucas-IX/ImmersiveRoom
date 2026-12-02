@@ -42,6 +42,15 @@ public class Tracker : MonoBehaviour
     /// <summary>Korte status voor het bedienscherm, bv. "SteamVR draait niet".</summary>
     public static string Status { get; private set; } = "";
 
+    /// <summary>Waar als de productie met SteamVR verbonden is (los van of er een tracker is).</summary>
+    public static bool SteamVRVerbonden { get; private set; }
+
+    /// <summary>Serienummer van de gevonden tracker (leeg = geen tracker).</summary>
+    public static string Serienummer { get; private set; } = "";
+
+    /// <summary>Aantal base stations dat SteamVR nu ziet.</summary>
+    public static int AantalBaseStations { get; private set; }
+
     /// <summary>Seconden vooruit voorspellen (Hoofdtracking zet dit; 0 = de plek van nu).</summary>
     public static float Vooruit { get; set; }
 
@@ -86,6 +95,7 @@ public class Tracker : MonoBehaviour
     TekstFunctie leesTekst;
     EventFunctie volgendEvent;
     KnopFunctie leesKnoppen;
+    GetalFunctie leesGetal;              // GetFloatTrackedDeviceProperty (bv. batterij)
     readonly Pose[] poses = new Pose[64];
     int trackerIndex = -1;
     float trackerZoeken;
@@ -134,7 +144,7 @@ public class Tracker : MonoBehaviour
         if (kalibratieStap >= 0 && kb != null && kb[Key.Escape].wasPressedThisFrame) { kalibratieStap = -1; Meld("Tracker kalibreren gestopt.", 4f); }
         if (kalibratieStap >= 0 && aantal > 0) Meet();
 
-        Bedienscherm.ExtraTekst = Tekst();
+        Bedienscherm.ExtraTekst = MeldingTekst();
     }
 
     void Verbind()
@@ -160,7 +170,9 @@ public class Tracker : MonoBehaviour
             leesTekst = Functie<TekstFunctie>(28);
             volgendEvent = Functie<EventFunctie>(30);
             leesKnoppen = Functie<KnopFunctie>(34);   // GetControllerState
+            leesGetal = Functie<GetalFunctie>(23);    // GetFloatTrackedDeviceProperty
             verbonden = true;
+            SteamVRVerbonden = true;
             trackerIndex = -1; trackerZoeken = 0f;
             Status = "SteamVR gevonden, tracker zoeken...";
             Debug.Log("[Tracker] Verbonden met SteamVR.");
@@ -185,6 +197,7 @@ public class Tracker : MonoBehaviour
             Debug.Log("[Tracker] Losgekoppeld van SteamVR: " + reden);
         }
         verbonden = false; Gevonden = false; systeem = IntPtr.Zero;
+        SteamVRVerbonden = false; Serienummer = ""; AantalBaseStations = 0;
         LeegControllers();
         Status = reden;
         volgendePoging = Time.unscaledTime + OpnieuwProberen;
@@ -226,10 +239,15 @@ public class Tracker : MonoBehaviour
             int gevonden = -1;
             for (int i = 0; i < poses.Length && gevonden < 0; i++)
                 if (poses[i].verbonden != 0 && leesKlasse((uint)i) == 3 /* GenericTracker */) gevonden = i;
+            int bs = 0;
+            for (int i = 0; i < poses.Length; i++)
+                if (poses[i].verbonden != 0 && leesKlasse((uint)i) == 4 /* TrackingReference = base station */) bs++;
+            AantalBaseStations = bs;
             if (gevonden != trackerIndex)
             {
                 trackerIndex = gevonden;
                 serienummer = gevonden >= 0 ? Eigenschap((uint)gevonden, 1002 /* SerialNumber */) : "";
+                Serienummer = serienummer;
                 model = gevonden >= 0 ? Eigenschap((uint)gevonden, 1003 /* RenderModelName */) : "";
                 if (gevonden >= 0) Debug.Log("[Tracker] Tracker gevonden: " + serienummer + " (" + model + ", straal " + Straal + " m)");
             }
@@ -267,6 +285,7 @@ public class Tracker : MonoBehaviour
         public Vector3 VanafHoek;       // meter vanaf de hoek wand 1 / wand 2, net als Tracker.VanafHoek
         public Quaternion Rotatie = Quaternion.identity;
         public string Naam = "";        // soort controller, bv. "Knuckles" (Valve Index)
+        public float Batterij = -1f;    // 0-1, of -1 als SteamVR het niet weet
         internal int index = -1;
         internal ulong neer;                            // knoppen die nu ingedrukt zijn (bit per knopnummer)
         internal readonly float[] gemeld = new float[64]; // wanneer elke knop voor het laatst is gemeld
@@ -303,6 +322,7 @@ public class Tracker : MonoBehaviour
         {
             c.Verbonden = c.index >= 0 && poses[c.index].verbonden != 0;
             c.Gevonden = c.Verbonden && poses[c.index].geldig != 0;
+            if (zoeken) c.Batterij = c.Verbonden ? Getal((uint)c.index, 1012 /* DeviceBatteryPercentage */) : -1f;
             LeesKnoppen(c);
             if (!c.Gevonden) continue;
             Omzetten(poses[c.index].matrix, out var ruw, out var ruwRot);
@@ -312,21 +332,25 @@ public class Tracker : MonoBehaviour
 
     static void LeegControllers()
     {
-        foreach (var c in new[] { Links, Rechts }) { c.Gevonden = c.Verbonden = false; c.index = -1; c.neer = 0; }
+        foreach (var c in new[] { Links, Rechts }) { c.Gevonden = c.Verbonden = false; c.index = -1; c.neer = 0; c.Batterij = -1f; }
     }
 
-    // ---------- Knoppen op de controllers (A en B) ----------
+    // ---------- Knoppen op de controllers (A, B, trigger, grip) ----------
 
     /// <summary>
-    /// Gaat af als de bezoeker op knop A of B van een controller drukt: (welke controller, 'A' of 'B').
+    /// Gaat af als de bezoeker op een knop van een controller drukt: (welke controller, letter).
+    /// 'A' = knop A, 'B' = knop B, 'T' = trigger (wijsvinger), 'G' = grip (knijpen).
     /// ProductieStates gebruikt dit voor de knoppen in de Inspector. Eigen script: Tracker.KnopIngedrukt += MijnMethode;
     /// </summary>
     public static event Action<Controller, char> KnopIngedrukt;
 
-    // Nummers van de knoppen bij SteamVR (oude invoer, zonder SteamVR Input). Valve Index: A = 7, B = 1 (menuknop).
-    // Klopt het niet met jouw controllers? Het bedienscherm toont het nummer van elke knop die je indrukt.
+    // Nummers van de knoppen bij SteamVR (oude invoer, zonder SteamVR Input). Valve Index: A = 7, B = 1 (menuknop),
+    // grip = 2, trigger = 33 (as 1: "klik" als je hem helemaal indrukt).
+    // Klopt het niet met jouw controllers? In de Console staat het nummer van elke knop die je indrukt.
     public static int KnopNummerA = 7;
     public static int KnopNummerB = 1;
+    public static int KnopNummerGrip = 2;
+    public static int KnopNummerTrigger = 33;
 
     /// <summary>De laatst ingedrukte knop, voor het bedienscherm (bv. "rechts A").</summary>
     public static string LaatsteKnop { get; private set; } = "";
@@ -353,28 +377,27 @@ public class Tracker : MonoBehaviour
         if (viaEvent && Time.unscaledTime - c.gemeld[knop] < 0.25f) return;   // net al via de status gemeld
         c.gemeld[knop] = Time.unscaledTime;
 
-        char letter = knop == KnopNummerA ? 'A' : knop == KnopNummerB ? 'B' : '?';
+        char letter = knop == KnopNummerA ? 'A' : knop == KnopNummerB ? 'B' : knop == KnopNummerTrigger ? 'T' : knop == KnopNummerGrip ? 'G' : '?';
         string hand = c == Links ? "links" : "rechts";
-        LaatsteKnop = hand + " " + (letter != '?' ? letter + " (nr " + knop + ")" : "nr " + knop);
+        LaatsteKnop = hand + " " + (letter != '?' ? KnopNaam(letter) + " (nr " + knop + ")" : "nr " + knop);
         Debug.Log("[Tracker] Knop " + LaatsteKnop);
         if (letter != '?') KnopIngedrukt?.Invoke(c, letter);
     }
+
+    /// <summary>Naam van een knop voor het scherm: 'T' = "trigger", 'G' = "grip", anders de letter.</summary>
+    public static string KnopNaam(char letter) => letter == 'T' ? "trigger" : letter == 'G' ? "grip" : letter.ToString();
 
     static void KnopLos(Controller c, int knop)
     {
         if (knop >= 0 && knop < 64) c.neer &= ~(1UL << knop);
     }
 
-    string ControllerTekst(Controller c, string hand)
+    float Getal(uint apparaat, int eigenschap)
     {
-        string s = "\n  " + hand + ": ";
-        if (!c.Verbonden) return s + "niet gevonden <color=#999999>(aan? gekoppeld?)</color>";
-        if (!c.Gevonden) return s + "<color=#FF9900>ziet de base stations niet</color>";
-        s += "<color=#7CFC00>gevonden</color>";
-        if (kalibratie != null)
-            s += "  " + c.VanafHoek.z.ToString("0.00") + " m van wand 1, " + c.VanafHoek.x.ToString("0.00") + " m van wand 2, hoogte " +
-                 c.VanafHoek.y.ToString("0.00") + " m";
-        return s;
+        if (leesGetal == null) return -1f;
+        int fout = 0;
+        float v = leesGetal(apparaat, eigenschap, ref fout);
+        return fout == 0 && v >= 0f && v <= 1f ? v : -1f;
     }
 
     string Eigenschap(uint apparaat, int eigenschap)
@@ -510,32 +533,20 @@ public class Tracker : MonoBehaviour
 
     void Meld(string s, float duur) { melding = s; meldingTot = Time.unscaledTime + duur; Debug.Log("[Tracker] " + s); }
 
-    string Tekst()
+    // Meldingen voor het regiescherm: de stappen van het inmeten (F7) en korte meldingen. De status van de tracker en de
+    // controllers toont het regiescherm zelf (zie Bedienscherm).
+    string MeldingTekst()
     {
         var sb = new StringBuilder();
-        sb.Append("<b>Tracker:</b> ");
-        if (!Gevonden) sb.Append("niet gevonden <color=#999999>(" + Status + ")</color>");
-        else if (kalibratie == null) sb.Append("<color=#7CFC00>gevonden</color>, nog niet gekalibreerd: druk F7");
-        else sb.Append("<color=#7CFC00>gevonden</color>\n  " + VanafHoek.z.ToString("0.00") + " m van wand 1, " + VanafHoek.x.ToString("0.00") +
-                       " m van wand 2, hoogte " + VanafHoek.y.ToString("0.00") + " m");
-        if (verbonden)
-        {
-            string soort = Links.Naam != "" ? Links.Naam : Rechts.Naam;
-            sb.Append("\n\n<b>Controllers</b>" + (soort != "" ? " <color=#999999>(" + soort + ")</color>" : "") + ":");
-            sb.Append(ControllerTekst(Links, "links"));
-            sb.Append(ControllerTekst(Rechts, "rechts"));
-            if (LaatsteKnop != "") sb.Append("\n  laatste knop: " + LaatsteKnop);
-        }
         if (kalibratieStap >= 0)
         {
-            sb.Append("\n\n<color=#FFD700><b>Tracker kalibreren (" + (kalibratieStap + 1) + " van 3)</b>\nLeg de tracker plat op de vloer (lampje boven), in de\n" +
-                      HoekNaam[kalibratieStap] + ",\nen druk op F7." +
+            sb.Append("<b>Tracker inmeten (" + (kalibratieStap + 1) + " van 3)</b>\nLeg de tracker plat op de vloer (lampje boven), in de " +
+                      HoekNaam[kalibratieStap] + ", en druk op F7." +
                       (aantal > 0 ? (Gevonden ? "  Meten..." : "  Wachten tot de tracker de base stations ziet...") : "") +
                       "\nNu: " + (Gevonden ? "tracker wordt gevolgd" : "<color=#FF6060>tracker ziet de base stations niet</color>") +
-                      "\nTip: sta niet tussen de tracker en de base stations.\nEsc = stoppen</color>");
+                      "\nTip: sta niet tussen de tracker en de base stations.  Esc = stoppen");
         }
-        if (Time.unscaledTime < meldingTot) sb.Append("\n\n<color=#FFD700>" + melding + "</color>");
-        sb.Append("\n\n" + Hoofdtracking.StatusTekst);
+        if (Time.unscaledTime < meldingTot) sb.Append((sb.Length > 0 ? "\n" : "") + melding);
         return sb.ToString();
     }
 
@@ -580,6 +591,8 @@ public class Tracker : MonoBehaviour
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     [return: MarshalAs(UnmanagedType.I1)]
     delegate bool KnopFunctie(uint apparaat, ref KnopStatus status, uint grootte);
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    delegate float GetalFunctie(uint apparaat, int eigenschap, ref int fout);
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     delegate void PoseFunctie(int universum, float vooruitSeconden, [In, Out] Pose[] poses, uint aantal);
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]

@@ -27868,7 +27868,7 @@ MonoBehaviour:
     - omschrijving: Bezoeker komt binnen
       toets: 1
       nfcCode: 
-      knop: 1
+      knop: 13
       acties:
         m_PersistentCalls:
           m_Calls: []
@@ -27942,7 +27942,7 @@ MonoBehaviour:
     - omschrijving: Blok A verdwijnt (eigen script BlokVerdwijnt)
       toets: 15
       nfcCode: 
-      knop: 5
+      knop: 11
       acties:
         m_PersistentCalls:
           m_Calls:
@@ -27963,7 +27963,7 @@ MonoBehaviour:
     - omschrijving: Blok B springt (eigen script BlokSpringt)
       toets: 16
       nfcCode: 
-      knop: 6
+      knop: 12
       acties:
         m_PersistentCalls:
           m_Calls:
@@ -28005,7 +28005,7 @@ MonoBehaviour:
     - omschrijving: Naar wereld 2
       toets: 1
       nfcCode: 
-      knop: 1
+      knop: 13
       acties:
         m_PersistentCalls:
           m_Calls: []
@@ -28052,7 +28052,7 @@ MonoBehaviour:
     - omschrijving: Video op wand 1
       toets: 1
       nfcCode: 
-      knop: 1
+      knop: 13
       acties:
         m_PersistentCalls:
           m_Calls: []
@@ -28090,7 +28090,7 @@ MonoBehaviour:
     - omschrijving: Naar wereld 6 (Mondriaan)
       toets: 1
       nfcCode: 
-      knop: 1
+      knop: 13
       acties:
         m_PersistentCalls:
           m_Calls: []
@@ -28128,7 +28128,7 @@ MonoBehaviour:
     - omschrijving: Naar wereld 7 (3D-demo, rood/blauw-brilletje)
       toets: 1
       nfcCode: 
-      knop: 1
+      knop: 13
       acties:
         m_PersistentCalls:
           m_Calls: []
@@ -28202,7 +28202,7 @@ MonoBehaviour:
     - omschrijving: Deeltjes draaien om je heen
       toets: 15
       nfcCode: 
-      knop: 5
+      knop: 11
       acties:
         m_PersistentCalls:
           m_Calls:
@@ -28247,7 +28247,7 @@ MonoBehaviour:
     - omschrijving: Aanval! Objecten vliegen langs je heen
       toets: 16
       nfcCode: 
-      knop: 6
+      knop: 12
       acties:
         m_PersistentCalls:
           m_Calls:
@@ -28292,7 +28292,7 @@ MonoBehaviour:
     - omschrijving: Video op wand 1
       toets: 1
       nfcCode: 
-      knop: 1
+      knop: 13
       acties:
         m_PersistentCalls:
           m_Calls: []
@@ -28354,7 +28354,7 @@ MonoBehaviour:
     - omschrijving: Video op alle vier de wanden
       toets: 1
       nfcCode: 
-      knop: 1
+      knop: 13
       acties:
         m_PersistentCalls:
           m_Calls: []
@@ -28416,7 +28416,7 @@ MonoBehaviour:
     - omschrijving: Opnieuw beginnen (video's stoppen)
       toets: 1
       nfcCode: 
-      knop: 1
+      knop: 13
       acties:
         m_PersistentCalls:
           m_Calls: []
@@ -28503,6 +28503,27 @@ MonoBehaviour:
           m_Arguments:
             m_ObjectArgument: {fileID: 0}
             m_ObjectArgumentAssemblyTypeName: 
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+    naarAndereState: 0
+    volgendeState: 0
+  - omschrijving: Terug naar de vorige state
+    toets: 0
+    nfcCode: 
+    knop: 4
+    acties:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 1579813344}
+          m_TargetAssemblyTypeName: ProductieStates, Assembly-CSharp
+          m_MethodName: VorigeState
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
             m_IntArgument: 0
             m_FloatArgument: 0
             m_StringArgument: 
