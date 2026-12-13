@@ -153,14 +153,36 @@ De nummers 3 en 4 ontbreken hier: die werelden (kerk, onder water) gebruiken bet
   Een losse toets wordt daarom 0,08 seconde later uitgevoerd.
 - Het venster van de productie moet **actief** zijn (aangeklikt), anders komen de toetsen niet aan.
 
-### In elke state: bijvoorbeeld een figuurtje op de NFC-lezer
+### Een figuurtje op de NFC-lezer, en een tag die "verder" betekent
 
-Onder **In Elke State** zet je toetsen of NFC-tags die **altijd** werken, in welke state de productie ook is.
-Handig voor een **3D-geprint figuurtje** met een NFC-sticker in de voet (zoals Skylanders): zet het op de lezer en het karakter
-verschijnt op de wand. De demo heeft een **Figuur (voorbeeld)**: toets **F** laat het zien, **G** haalt het weg, en de
-NFC-code **FIGUUR** (vervang die door de code van jouw tag) doet hetzelfde. Het script **Draaien** laat het figuur ronddraaien.
+Handig voor een **3D-geprint figuurtje** met een NFC-sticker in de voet (zoals Skylanders): zet het op de lezer en het
+karakter verschijnt op de wand. De demo heeft een **Figuur (voorbeeld)** in **Wereld Blokken**: daar laat **Tag 1**
+(code `01171202`, vervang die door de code van jouw tag) of toets **F** het zien, en **weghalen** van de tag of toets **G**
+haalt het weg. Het figuur hangt onder Wereld Blokken, dus het verdwijnt ook als je die wereld verlaat.
+Het script **Draaien** laat het figuur ronddraaien.
 
-Let op: de lezer merkt alleen dat je een figuur **neerzet**, niet dat je het weghaalt.
+Onder **In Elke State** zet je toetsen of NFC-tags die **altijd** werken, in welke state de productie ook is. In de demo:
+**Tag 2** (code `1A060302`) = **verder**, net als trigger rechts (Acties → *ProductieStates → Verder*).
+
+- **Bij Weghalen** (vinkje per actie): de actie gebeurt als de tag wordt **weggehaald** in plaats van neergelegd.
+  Dat werkt alleen met de ESP32-lezer hieronder; een USB-lezer in toetsenbordmodus merkt het weghalen niet.
+
+### NFC-lezer met een ESP32 (USB of Bluetooth)
+
+Naast een USB-NFC-lezer in toetsenbordmodus kan ook een **ESP32 met een PN532-lezer** de tags lezen. Die meldt ook het
+**weghalen**, en werkt met een kabel (USB) of draadloos (Bluetooth, op een powerbank).
+
+- **Hardware**: ESP32 (WROOM-32, met Bluetooth Classic) en een PN532 (bv. HW-147) op I2C: VCC → 3V3, GND → GND,
+  SDA → D21, SCL → D22; schakelaartjes op de PN532 op I2C (1 = ON, 2 = OFF). De code staat in de map
+  `Arduino/NFC_Reader` van deze repo (bibliotheek *Adafruit PN532*, board *ESP32 Dev Module*).
+- **Windows**: heeft de ESP32 geen COM-poort, installeer dan de **CP210x-driver** van Silicon Labs. Voor Bluetooth koppel
+  je **NFC_demo** in de Bluetooth-instellingen; gebruik de COM-poort **Uitgaand** (zie *Meer Bluetooth-instellingen →
+  COM-poorten*). "Niet verbonden" in Windows is normaal zolang de productie niet draait.
+- **Unity**: het object **NFC-lezer ESP32** heeft een lezer *USB* en een lezer *Bluetooth* (**NfcSerialReader**). Vul bij
+  **Port Name** de COM-poorten van jouw pc in (staan op COM5 en COM6). *On Tag Touched* en *On Tag Released* zijn
+  gekoppeld aan **ProductieStates → NfcAangeraakt / NfcWeggehaald**, dus Nfc Code en Bij Weghalen werken vanzelf.
+  Een lezer die niet aangesloten is, probeert het elke 2 seconden opnieuw; dat kan geen kwaad.
+- Zet **Log To Console** aan als je wilt zien wat de lezer binnenkrijgt.
 
 ### Optie: 3D met een rood/blauw-brilletje (anaglyph)
 

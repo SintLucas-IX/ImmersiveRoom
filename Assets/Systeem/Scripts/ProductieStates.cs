@@ -21,6 +21,10 @@ public class Toetsactie
              "De code van je tag zie je op het bedienscherm en in de Console nadat je hem scant.")]
     public string nfcCode = "";
 
+    [Tooltip("Alleen voor een NFC-code: aan = de actie gebeurt als de tag wordt WEGGEHAALD in plaats van neergelegd.\n" +
+             "Werkt alleen met de ESP32-lezer (NfcSerialReader); een USB-lezer in toetsenbordmodus merkt het weghalen niet.")]
+    public bool bijWeghalen = false;
+
     [Tooltip("Of: een knop op de controller van de bezoeker (bv. Valve Index, via SteamVR). Werkt naast de toets:\n" +
              "met 'Toets' Space en 'Knop' A gaat de actie met allebei.")]
     public ControllerKnop knop = ControllerKnop.Geen;
@@ -172,11 +176,17 @@ public class ProductieStates : MonoBehaviour
     public static List<string> Wanneer(Toetsactie actie)
     {
         var delen = new List<string>();
-        if (!string.IsNullOrWhiteSpace(actie.nfcCode)) delen.Add("NFC " + actie.nfcCode);
+        if (!string.IsNullOrWhiteSpace(actie.nfcCode)) delen.Add("NFC " + NfcTekst(actie));
         else if (actie.toets != Key.None) delen.Add(actie.toets.ToString());
         if (actie.knop != ControllerKnop.Geen) delen.Add(KnopTekst(actie.knop));
         if (delen.Count == 0) delen.Add("-");
         return delen;
+    }
+
+    /// <summary>De NFC-code van een actie voor het scherm, met " weg" als hij bij het weghalen werkt.</summary>
+    public static string NfcTekst(Toetsactie actie)
+    {
+        return actie.nfcCode.Trim() + (actie.bijWeghalen ? " weg" : "");
     }
 
     /// <summary>Naam van een controllerknop voor het scherm, bv. "trigger rechts", "A", "grip links".</summary>
@@ -185,6 +195,37 @@ public class ProductieStates : MonoBehaviour
         if (k == ControllerKnop.Trigger_of_A) return "trigger / A";
         string s = k.ToString().Replace("_links_of_rechts", "").Replace('_', ' ');
         return s.Replace("Trigger", "trigger").Replace("Grip", "grip");
+    }
+
+    /// <summary>
+    /// Verder, alsof de bezoeker op trigger rechts drukt: voert de trigger-rechts-actie van de huidige state uit
+    /// (bv. "Naar wereld Vrolijk"). Heeft deze state die niet, dan naar de volgende state (na de laatste: state 0).
+    /// Handig voor een NFC-tag die in elke state 'verder' betekent.
+    /// </summary>
+    public void Verder()
+    {
+        if (states.Count == 0) return;
+        foreach (var actie in states[HuidigeState].toetsen)
+        {
+            if (KnopPast(actie.knop, 'T', false))
+            {
+                Voer(actie);
+                return;
+            }
+        }
+        GaNaarState((HuidigeState + 1) % states.Count);
+    }
+
+    /// <summary>Een NFC-tag is neergelegd (bv. van de ESP32-lezer: koppel 'On Tag Touched' hieraan).</summary>
+    public void NfcAangeraakt(string code)
+    {
+        VerwerkNfcCode(code, false);
+    }
+
+    /// <summary>Een NFC-tag is weggehaald (bv. van de ESP32-lezer: koppel 'On Tag Released' hieraan).</summary>
+    public void NfcWeggehaald(string code)
+    {
+        VerwerkNfcCode(code, true);
     }
 
     /// <summary>Terug naar de vorige state (bv. aan trigger links hangen). In state 0 gebeurt er niets.</summary>
@@ -215,7 +256,7 @@ public class ProductieStates : MonoBehaviour
             {
                 // Enter na een snelle reeks tekens = een NFC-code
                 bool wasCode = inReeks && nfcBuffer.Length >= 4;
-                if (wasCode) VerwerkNfcCode(nfcBuffer);
+                if (wasCode) VerwerkNfcCode(nfcBuffer, false);
                 nfcBuffer = ""; inReeks = false; wachtendeToets = Key.None;
                 if (!wasCode) VerwerkToets(knop.keyCode);
                 laatsteToetsTijd = nu;
@@ -284,16 +325,18 @@ public class ProductieStates : MonoBehaviour
         ToonInfo();
     }
 
-    void VerwerkNfcCode(string code)
+    void VerwerkNfcCode(string code, bool weggehaald)
     {
+        if (states.Count == 0 || WandIndeling.BezigMetInstellen || WandKalibratie.Bezig) return;
         code = code.Trim();
-        laatsteNfcCode = code;
-        Debug.Log("NFC-code gelezen: " + code + "  (kopieer deze code naar 'Nfc Code' in de Inspector)");
+        laatsteNfcCode = code + (weggehaald ? " weg" : "");
+        if (weggehaald) Debug.Log("NFC-tag weggehaald: " + code);
+        else Debug.Log("NFC-code gelezen: " + code + "  (kopieer deze code naar 'Nfc Code' in de Inspector)");
         foreach (var lijst in new[] { states[HuidigeState].toetsen, inElkeState })
         {
             foreach (var actie in lijst)
             {
-                if (!string.IsNullOrWhiteSpace(actie.nfcCode) &&
+                if (!string.IsNullOrWhiteSpace(actie.nfcCode) && actie.bijWeghalen == weggehaald &&
                     string.Equals(actie.nfcCode.Trim(), code, StringComparison.OrdinalIgnoreCase))
                 {
                     Voer(actie);

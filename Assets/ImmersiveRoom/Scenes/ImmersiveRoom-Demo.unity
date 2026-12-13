@@ -1477,6 +1477,7 @@ MonoBehaviour:
   omgevingslicht: {r: 0, g: 0, b: 0, a: 1}
   lucht: 0
   achtergrond: {r: 0.02, g: 0.02, b: 0.02, a: 0}
+  luchtMateriaal: {fileID: 0}
   mist: 0
   mistKleur: {r: 0.1, g: 0.2, b: 0.3, a: 1}
   mistBegin: 2
@@ -1504,6 +1505,88 @@ Transform:
   - {fileID: 235963681}
   m_Father: {fileID: 1579813343}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &229956634
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 229956635}
+  - component: {fileID: 229956636}
+  m_Layer: 0
+  m_Name: NFC-lezer Bluetooth
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &229956635
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 229956634}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1950506756}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &229956636
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 229956634}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7dd8e101937dce429e4b176a73f8a9e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NfcSerialReader
+  label: Bluetooth
+  portName: COM6
+  baudRate: 115200
+  reconnectDelay: 2
+  logToConsole: 0
+  onTagTouched:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1579813344}
+        m_TargetAssemblyTypeName: ProductieStates, Assembly-CSharp
+        m_MethodName: NfcAangeraakt
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  onTagReleased:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1579813344}
+        m_TargetAssemblyTypeName: ProductieStates, Assembly-CSharp
+        m_MethodName: NfcWeggehaald
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  onStatusChanged:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &235963680
 GameObject:
   m_ObjectHideFlags: 0
@@ -1649,8 +1732,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MondriaanWand
   formaat: {x: 3.27, y: 2.7}
-  tussenTijd: {x: 2.5, y: 5.5}
-  schilderTijd: 1.4
+  pauze: {x: 0.6, y: 1.6}
+  kwastTijd: 0.6
+  kansGrootVlak: 0.2
   lijnDikte: 0.045
   kwastGeluid: {fileID: 235963682}
   zaad: 4
@@ -2417,8 +2501,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MondriaanWand
   formaat: {x: 3.14, y: 2.7}
-  tussenTijd: {x: 2.5, y: 5.5}
-  schilderTijd: 1.4
+  pauze: {x: 0.6, y: 1.6}
+  kwastTijd: 0.6
+  kansGrootVlak: 0.2
   lijnDikte: 0.045
   kwastGeluid: {fileID: 316178422}
   zaad: 1
@@ -3592,6 +3677,7 @@ MonoBehaviour:
   omgevingslicht: {r: 0, g: 0, b: 0, a: 1}
   lucht: 0
   achtergrond: {r: 0, g: 0, b: 0, a: 0}
+  luchtMateriaal: {fileID: 0}
   mist: 0
   mistKleur: {r: 0.1, g: 0.2, b: 0.3, a: 1}
   mistBegin: 2
@@ -5054,7 +5140,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 555819099}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -5064,7 +5150,7 @@ Transform:
   - {fileID: 1704823742}
   - {fileID: 1667985251}
   - {fileID: 643538894}
-  m_Father: {fileID: 1579813343}
+  m_Father: {fileID: 1345999014}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &603469777
 GameObject:
@@ -13508,6 +13594,7 @@ MonoBehaviour:
   omgevingslicht: {r: 0.72, g: 0.72, b: 0.75, a: 1}
   lucht: 0
   achtergrond: {r: 0.542, g: 0.553, b: 0.531, a: 0}
+  luchtMateriaal: {fileID: 0}
   mist: 0
   mistKleur: {r: 0.1, g: 0.2, b: 0.3, a: 1}
   mistBegin: 2
@@ -14062,6 +14149,7 @@ MonoBehaviour:
   omgevingslicht: {r: 0.2, g: 0.2, b: 0.25, a: 1}
   lucht: 0
   achtergrond: {r: 0.542, g: 0.553, b: 0.531, a: 0}
+  luchtMateriaal: {fileID: 0}
   mist: 0
   mistKleur: {r: 0.1, g: 0.2, b: 0.3, a: 1}
   mistBegin: 2
@@ -15230,8 +15318,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MondriaanWand
   formaat: {x: 3.27, y: 2.7}
-  tussenTijd: {x: 2.5, y: 5.5}
-  schilderTijd: 1.4
+  pauze: {x: 0.6, y: 1.6}
+  kwastTijd: 0.6
+  kansGrootVlak: 0.2
   lijnDikte: 0.045
   kwastGeluid: {fileID: 1298374414}
   zaad: 2
@@ -15782,6 +15871,7 @@ Transform:
   - {fileID: 1459320880}
   - {fileID: 609246242}
   - {fileID: 208935525}
+  - {fileID: 555819101}
   m_Father: {fileID: 1579813343}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1345999015
@@ -15800,6 +15890,7 @@ MonoBehaviour:
   omgevingslicht: {r: 0.2, g: 0.2, b: 0.25, a: 1}
   lucht: 0
   achtergrond: {r: 0.542, g: 0.553, b: 0.531, a: 0}
+  luchtMateriaal: {fileID: 0}
   mist: 0
   mistKleur: {r: 0.1, g: 0.2, b: 0.3, a: 1}
   mistBegin: 2
@@ -21004,6 +21095,88 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
+--- !u!1 &1413382162
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1413382163}
+  - component: {fileID: 1413382164}
+  m_Layer: 0
+  m_Name: NFC-lezer USB
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1413382163
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1413382162}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1950506756}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1413382164
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1413382162}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7dd8e101937dce429e4b176a73f8a9e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NfcSerialReader
+  label: USB
+  portName: COM5
+  baudRate: 115200
+  reconnectDelay: 2
+  logToConsole: 0
+  onTagTouched:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1579813344}
+        m_TargetAssemblyTypeName: ProductieStates, Assembly-CSharp
+        m_MethodName: NfcAangeraakt
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  onTagReleased:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1579813344}
+        m_TargetAssemblyTypeName: ProductieStates, Assembly-CSharp
+        m_MethodName: NfcWeggehaald
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  onStatusChanged:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &1415017883
 GameObject:
   m_ObjectHideFlags: 0
@@ -27712,7 +27885,6 @@ Transform:
   - {fileID: 222971355}
   - {fileID: 1042301006}
   - {fileID: 102839723}
-  - {fileID: 555819101}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1579813344
@@ -27868,6 +28040,7 @@ MonoBehaviour:
     - omschrijving: Bezoeker komt binnen
       toets: 1
       nfcCode: 
+      bijWeghalen: 0
       knop: 9
       acties:
         m_PersistentCalls:
@@ -27942,6 +28115,7 @@ MonoBehaviour:
     - omschrijving: Blok A verdwijnt (eigen script BlokVerdwijnt)
       toets: 15
       nfcCode: 
+      bijWeghalen: 0
       knop: 1
       acties:
         m_PersistentCalls:
@@ -27963,6 +28137,7 @@ MonoBehaviour:
     - omschrijving: Blok B springt (eigen script BlokSpringt)
       toets: 16
       nfcCode: 
+      bijWeghalen: 0
       knop: 4
       acties:
         m_PersistentCalls:
@@ -27984,6 +28159,7 @@ MonoBehaviour:
     - omschrijving: Computergeluid (blijft in deze state)
       toets: 18
       nfcCode: 
+      bijWeghalen: 0
       knop: 0
       acties:
         m_PersistentCalls:
@@ -28005,6 +28181,7 @@ MonoBehaviour:
     - omschrijving: Naar wereld Vrolijk
       toets: 1
       nfcCode: 
+      bijWeghalen: 0
       knop: 9
       acties:
         m_PersistentCalls:
@@ -28014,12 +28191,126 @@ MonoBehaviour:
     - omschrijving: 'NFC-tag: vervang VOORBEELD door de code van jouw tag'
       toets: 0
       nfcCode: VOORBEELD
+      bijWeghalen: 0
       knop: 0
       acties:
         m_PersistentCalls:
           m_Calls: []
       naarAndereState: 1
       volgendeState: 3
+    - omschrijving: Figuur op de lezer (Tag 1; vervang de code door die van jouw
+        tag)
+      toets: 0
+      nfcCode: 01171202
+      bijWeghalen: 0
+      knop: 0
+      acties:
+        m_PersistentCalls:
+          m_Calls:
+          - m_Target: {fileID: 555819099}
+            m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
+            m_MethodName: SetActive
+            m_Mode: 6
+            m_Arguments:
+              m_ObjectArgument: {fileID: 0}
+              m_ObjectArgumentAssemblyTypeName: 
+              m_IntArgument: 0
+              m_FloatArgument: 0
+              m_StringArgument: 
+              m_BoolArgument: 1
+            m_CallState: 2
+          - m_Target: {fileID: 1415017885}
+            m_TargetAssemblyTypeName: UnityEngine.AudioSource, UnityEngine
+            m_MethodName: Play
+            m_Mode: 0
+            m_Arguments:
+              m_ObjectArgument: {fileID: 0}
+              m_ObjectArgumentAssemblyTypeName: 
+              m_IntArgument: 0
+              m_FloatArgument: 0
+              m_StringArgument: 
+              m_BoolArgument: 0
+            m_CallState: 2
+      naarAndereState: 0
+      volgendeState: 0
+    - omschrijving: Figuur van de lezer gehaald (Tag 1, alleen met de ESP32-lezer)
+      toets: 0
+      nfcCode: 01171202
+      bijWeghalen: 1
+      knop: 0
+      acties:
+        m_PersistentCalls:
+          m_Calls:
+          - m_Target: {fileID: 555819099}
+            m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
+            m_MethodName: SetActive
+            m_Mode: 6
+            m_Arguments:
+              m_ObjectArgument: {fileID: 0}
+              m_ObjectArgumentAssemblyTypeName: 
+              m_IntArgument: 0
+              m_FloatArgument: 0
+              m_StringArgument: 
+              m_BoolArgument: 0
+            m_CallState: 2
+      naarAndereState: 0
+      volgendeState: 0
+    - omschrijving: Figuur tonen (test zonder lezer)
+      toets: 20
+      nfcCode: 
+      bijWeghalen: 0
+      knop: 0
+      acties:
+        m_PersistentCalls:
+          m_Calls:
+          - m_Target: {fileID: 555819099}
+            m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
+            m_MethodName: SetActive
+            m_Mode: 6
+            m_Arguments:
+              m_ObjectArgument: {fileID: 0}
+              m_ObjectArgumentAssemblyTypeName: 
+              m_IntArgument: 0
+              m_FloatArgument: 0
+              m_StringArgument: 
+              m_BoolArgument: 1
+            m_CallState: 2
+          - m_Target: {fileID: 1415017885}
+            m_TargetAssemblyTypeName: UnityEngine.AudioSource, UnityEngine
+            m_MethodName: Play
+            m_Mode: 0
+            m_Arguments:
+              m_ObjectArgument: {fileID: 0}
+              m_ObjectArgumentAssemblyTypeName: 
+              m_IntArgument: 0
+              m_FloatArgument: 0
+              m_StringArgument: 
+              m_BoolArgument: 0
+            m_CallState: 2
+      naarAndereState: 0
+      volgendeState: 0
+    - omschrijving: Figuur weg
+      toets: 21
+      nfcCode: 
+      bijWeghalen: 0
+      knop: 0
+      acties:
+        m_PersistentCalls:
+          m_Calls:
+          - m_Target: {fileID: 555819099}
+            m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
+            m_MethodName: SetActive
+            m_Mode: 6
+            m_Arguments:
+              m_ObjectArgument: {fileID: 0}
+              m_ObjectArgumentAssemblyTypeName: 
+              m_IntArgument: 0
+              m_FloatArgument: 0
+              m_StringArgument: 
+              m_BoolArgument: 0
+            m_CallState: 2
+      naarAndereState: 0
+      volgendeState: 0
   - naam: Wereld Vrolijk
     bijBinnenkomen:
       m_PersistentCalls:
@@ -28052,6 +28343,7 @@ MonoBehaviour:
     - omschrijving: Naar wereld Spacey
       toets: 1
       nfcCode: 
+      bijWeghalen: 0
       knop: 9
       acties:
         m_PersistentCalls:
@@ -28090,6 +28382,7 @@ MonoBehaviour:
     - omschrijving: Naar wereld Mondriaan
       toets: 1
       nfcCode: 
+      bijWeghalen: 0
       knop: 9
       acties:
         m_PersistentCalls:
@@ -28128,6 +28421,7 @@ MonoBehaviour:
     - omschrijving: Naar wereld 3D-demo (rood/blauw-brilletje)
       toets: 1
       nfcCode: 
+      bijWeghalen: 0
       knop: 9
       acties:
         m_PersistentCalls:
@@ -28202,6 +28496,7 @@ MonoBehaviour:
     - omschrijving: Deeltjes draaien om je heen
       toets: 15
       nfcCode: 
+      bijWeghalen: 0
       knop: 1
       acties:
         m_PersistentCalls:
@@ -28247,6 +28542,7 @@ MonoBehaviour:
     - omschrijving: Aanval! Objecten vliegen langs je heen
       toets: 16
       nfcCode: 
+      bijWeghalen: 0
       knop: 4
       acties:
         m_PersistentCalls:
@@ -28292,6 +28588,7 @@ MonoBehaviour:
     - omschrijving: Video op wand 1
       toets: 1
       nfcCode: 
+      bijWeghalen: 0
       knop: 9
       acties:
         m_PersistentCalls:
@@ -28354,6 +28651,7 @@ MonoBehaviour:
     - omschrijving: Video op alle vier de wanden
       toets: 1
       nfcCode: 
+      bijWeghalen: 0
       knop: 9
       acties:
         m_PersistentCalls:
@@ -28416,6 +28714,7 @@ MonoBehaviour:
     - omschrijving: Opnieuw beginnen (video's stoppen)
       toets: 1
       nfcCode: 
+      bijWeghalen: 0
       knop: 9
       acties:
         m_PersistentCalls:
@@ -28423,83 +28722,18 @@ MonoBehaviour:
       naarAndereState: 1
       volgendeState: 0
   inElkeState:
-  - omschrijving: Figuur op de lezer (vervang FIGUUR door de code van je tag)
+  - omschrijving: Verder (Tag 2; zelfde als trigger rechts)
     toets: 0
-    nfcCode: FIGUUR
+    nfcCode: 1A060302
+    bijWeghalen: 0
     knop: 0
     acties:
       m_PersistentCalls:
         m_Calls:
-        - m_Target: {fileID: 555819099}
-          m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-          m_MethodName: SetActive
-          m_Mode: 6
-          m_Arguments:
-            m_ObjectArgument: {fileID: 0}
-            m_ObjectArgumentAssemblyTypeName: 
-            m_IntArgument: 0
-            m_FloatArgument: 0
-            m_StringArgument: 
-            m_BoolArgument: 1
-          m_CallState: 2
-        - m_Target: {fileID: 1415017885}
-          m_TargetAssemblyTypeName: UnityEngine.AudioSource, UnityEngine
-          m_MethodName: Play
-          m_Mode: 0
-          m_Arguments:
-            m_ObjectArgument: {fileID: 0}
-            m_ObjectArgumentAssemblyTypeName: 
-            m_IntArgument: 0
-            m_FloatArgument: 0
-            m_StringArgument: 
-            m_BoolArgument: 0
-          m_CallState: 2
-    naarAndereState: 0
-    volgendeState: 0
-  - omschrijving: Figuur tonen (test zonder lezer)
-    toets: 20
-    nfcCode: 
-    knop: 0
-    acties:
-      m_PersistentCalls:
-        m_Calls:
-        - m_Target: {fileID: 555819099}
-          m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-          m_MethodName: SetActive
-          m_Mode: 6
-          m_Arguments:
-            m_ObjectArgument: {fileID: 0}
-            m_ObjectArgumentAssemblyTypeName: 
-            m_IntArgument: 0
-            m_FloatArgument: 0
-            m_StringArgument: 
-            m_BoolArgument: 1
-          m_CallState: 2
-        - m_Target: {fileID: 1415017885}
-          m_TargetAssemblyTypeName: UnityEngine.AudioSource, UnityEngine
-          m_MethodName: Play
-          m_Mode: 0
-          m_Arguments:
-            m_ObjectArgument: {fileID: 0}
-            m_ObjectArgumentAssemblyTypeName: 
-            m_IntArgument: 0
-            m_FloatArgument: 0
-            m_StringArgument: 
-            m_BoolArgument: 0
-          m_CallState: 2
-    naarAndereState: 0
-    volgendeState: 0
-  - omschrijving: Figuur weg
-    toets: 21
-    nfcCode: 
-    knop: 0
-    acties:
-      m_PersistentCalls:
-        m_Calls:
-        - m_Target: {fileID: 555819099}
-          m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-          m_MethodName: SetActive
-          m_Mode: 6
+        - m_Target: {fileID: 1579813344}
+          m_TargetAssemblyTypeName: ProductieStates, Assembly-CSharp
+          m_MethodName: Verder
+          m_Mode: 1
           m_Arguments:
             m_ObjectArgument: {fileID: 0}
             m_ObjectArgumentAssemblyTypeName: 
@@ -28513,6 +28747,7 @@ MonoBehaviour:
   - omschrijving: Terug naar de vorige state
     toets: 0
     nfcCode: 
+    bijWeghalen: 0
     knop: 8
     acties:
       m_PersistentCalls:
@@ -31564,8 +31799,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MondriaanWand
   formaat: {x: 3.14, y: 2.7}
-  tussenTijd: {x: 2.5, y: 5.5}
-  schilderTijd: 1.4
+  pauze: {x: 0.6, y: 1.6}
+  kwastTijd: 0.6
+  kansGrootVlak: 0.2
   lijnDikte: 0.045
   kwastGeluid: {fileID: 1904057160}
   zaad: 3
@@ -31846,6 +32082,39 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1908828574}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1950506755
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1950506756}
+  m_Layer: 0
+  m_Name: NFC-lezer ESP32
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1950506756
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1950506755}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1413382163}
+  - {fileID: 229956635}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1965495461
 GameObject:
   m_ObjectHideFlags: 0
@@ -33090,3 +33359,4 @@ SceneRoots:
   - {fileID: 1688720565}
   - {fileID: 521977870}
   - {fileID: 1579813343}
+  - {fileID: 1950506756}

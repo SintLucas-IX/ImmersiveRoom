@@ -289,7 +289,7 @@ public partial class Bedienscherm : MonoBehaviour
             foreach (var actie in lijst)
             {
                 bool metNfc = !string.IsNullOrWhiteSpace(actie.nfcCode);
-                if (metNfc) Voeg(nfc, actie.nfcCode.Trim(), actie, ps, actief, s);
+                if (metNfc) Voeg(nfc, ProductieStates.NfcTekst(actie), actie, ps, actief, s);
                 else if (actie.toets != UnityEngine.InputSystem.Key.None) Voeg(keys, actie.toets.ToString(), actie, ps, actief, s);
                 if (actie.knop != ControllerKnop.Geen) Voeg(knuckles, ProductieStates.KnopTekst(actie.knop), actie, ps, actief, s);
             }
