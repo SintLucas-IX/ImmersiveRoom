@@ -32,7 +32,7 @@ public partial class Bedienscherm : MonoBehaviour
     readonly RawImage[] beelden = new RawImage[5];
     readonly RectTransform[] beeldVak = new RectTransform[5];
     readonly TMP_Text[] wandNaam = new TMP_Text[5];
-    TMP_Text titel, apparaten, stateKop, productie, regie, melding;
+    TMP_Text titel, meldingRegel, apparaten, stateKop, productie, regie, melding;
     RectTransform meldingVak;
     Vector2 vorigeMaat;
     float volgendeTekst;
@@ -56,12 +56,17 @@ public partial class Bedienscherm : MonoBehaviour
         titelbalk = Vlak(wortel, "Titelbalk", Titelbalk, 0f);
         titel = Tekst(titelbalk, "Immersive Room Control", 22, true, Color.white, TextAlignmentOptions.MidlineLeft);
         Vul(titel.rectTransform, new Vector2(24, 0), new Vector2(-24, 0));
+        // Rechts in de titelbalk: de laatste melding van de productie (zie Melding.cs), in plaats van tekst in de Console
+        meldingRegel = Tekst(titelbalk, "", 15, false, TekstGrijs, TextAlignmentOptions.MidlineRight);
+        Vul(meldingRegel.rectTransform, new Vector2(340, 0), new Vector2(-24, 0));
+        meldingRegel.textWrappingMode = TextWrappingModes.NoWrap;
+        meldingRegel.overflowMode = TextOverflowModes.Ellipsis;
 
         // De vier wanden
         wandenKaart = Vlak(wortel, "Wanden", Kaart, Straal);
         // Ondoorzichtig tekenen: de lucht in een wandbeeld is soms doorzichtig (alfa 0), op de beamer niet
         var shader = Resources.Load<Shader>("WandVoorbeeld");
-        if (shader == null) Debug.LogError("[Bedienscherm] Shader WandVoorbeeld niet gevonden (Assets/Systeem/Resources).");
+        if (shader == null) Melding.Fout("Bedienscherm", "Shader WandVoorbeeld niet gevonden (Assets/Systeem/Resources).");
         var materiaal = shader != null ? new Material(shader) : null;
         foreach (int w in Volgorde)
         {
@@ -125,6 +130,7 @@ public partial class Bedienscherm : MonoBehaviour
         Vul(apparaten.rectTransform, new Vector2(20, 12), new Vector2(-20, -KopHoogte - 16 - diagramHoog - 4));
         apparaten.text = ApparatenTekst();
         StateTeksten();
+        meldingRegel.text = MeldingRegelTekst();
         string m = MeldingTekst();
         bool aan = m.Length > 0;
         if (meldingVak.gameObject.activeSelf != aan) { meldingVak.gameObject.SetActive(aan); vorigeMaat = Vector2.zero; }
@@ -388,6 +394,17 @@ public partial class Bedienscherm : MonoBehaviour
 
     // Breedte van een stukje tekst in deze tekstvak (voor de kolom met knopjes)
     static float Breedte(TMP_Text t, string s) => t.GetPreferredValues(s).x;
+
+    // De laatste melding: tijd grijs, tekst grijs (info), oranje (waarschuwing) of rood (fout); na 30 s donkerder
+    static string MeldingRegelTekst()
+    {
+        if (string.IsNullOrEmpty(Melding.Laatste)) return "";
+        bool oud = (System.DateTime.Now - Melding.LaatsteTijd).TotalSeconds > 30;
+        string kleur = oud ? Donker : Melding.LaatsteSoort == Melding.Soort.Fout ? "#FF6060"
+                     : Melding.LaatsteSoort == Melding.Soort.Waarschuwing ? Oranje : Grijs;
+        return "<color=" + Donker + ">" + Melding.LaatsteTijd.ToString("HH:mm:ss") + "</color>   <color=" + kleur + ">" +
+               Melding.Laatste.Replace("<", "\u2039") + "</color>";
+    }
 
     static string MeldingTekst()
     {

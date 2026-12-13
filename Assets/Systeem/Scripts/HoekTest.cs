@@ -60,7 +60,7 @@ public class HoekTest : MonoBehaviour
             // Horizontale balk dwars over de naad: moet op beide wanden even hoog en recht doorlopen
             Deel(PrimitiveType.Cube, hoek, new Vector3(0, 1.2f, 0), new Vector3(1.2f, 0.05f, 0.05f), Color.black);
         }
-        Debug.Log("[HoekTest] Aan: palen precies op de vier hoeken van de ruimte");
+        Melding.Info("HoekTest", "Aan: palen precies op de vier hoeken van de ruimte");
     }
 
     void Deel(PrimitiveType soort, Transform ouder, Vector3 plek, Vector3 schaal, Color kleur)

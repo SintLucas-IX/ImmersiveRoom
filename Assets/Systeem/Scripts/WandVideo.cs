@@ -69,7 +69,7 @@ public class WandVideo : MonoBehaviour
         speler.audioOutputMode = VideoAudioOutputMode.Direct;
         speler.loopPointReached += BijEinde;
         speler.prepareCompleted += BijKlaargezet;
-        speler.errorReceived += (s, melding) => Debug.LogError("[WandVideo] Wand " + wand + ": " + melding);
+        speler.errorReceived += (s, melding) => Melding.Fout("WandVideo", "Wand " + wand + ": " + melding);
     }
 
     void Start()
@@ -77,7 +77,7 @@ public class WandVideo : MonoBehaviour
         wandCamera = WandKalibratie.WandCamera(wand);
         if (wandCamera == null)
         {
-            Debug.LogWarning("[WandVideo] Deze scene heeft geen camera Wand_" + wand + "; de video van wand " + wand + " kan nergens heen.");
+            Melding.Waarschuwing("WandVideo", "Deze scene heeft geen camera Wand_" + wand + "; de video van wand " + wand + " kan nergens heen.");
             return;
         }
         MaakCanvas();
@@ -120,7 +120,7 @@ public class WandVideo : MonoBehaviour
     {
         if (clip == null)
         {
-            Debug.LogWarning("[WandVideo] Wand " + wand + ": geen video gekozen. Sleep een video in het vakje 'Video' van " + name + ".");
+            Melding.Waarschuwing("WandVideo", "Wand " + wand + ": geen video gekozen. Sleep een video in het vakje 'Video' van " + name + ".");
             return;
         }
         Leeg();
@@ -168,7 +168,7 @@ public class WandVideo : MonoBehaviour
         // Bijna het juiste formaat (een paar pixels verschil): precies passend maken, anders zie je smalle zwarte randjes op de wand
         vp.aspectRatio = bijnaGoed ? VideoAspectRatio.Stretch : VideoAspectRatio.FitInside;
         if (!bijnaGoed)
-            Debug.LogWarning("[WandVideo] Video '" + vp.clip.name + "' is " + vp.width + " x " + vp.height + " pixels. Voor wand " + wand +
+            Melding.Waarschuwing("WandVideo", "Video '" + vp.clip.name + "' is " + vp.width + " x " + vp.height + " pixels. Voor wand " + wand +
                              " is het juiste formaat " + f.x + " x " + f.y + ". Hij wordt nu passend getoond, met zwarte randen.");
     }
 

@@ -128,20 +128,20 @@ public class WandIndeling : MonoBehaviour
         try
         {
             string pad = File.Exists(Pad) ? Pad : StandaardPad;
-            if (!File.Exists(pad)) { Debug.Log("[WandIndeling] Nog niet ingesteld (" + Pad + " bestaat niet). Druk F12 in de build."); return; }
+            if (!File.Exists(pad)) { Melding.Info("WandIndeling", "Nog niet ingesteld (" + Pad + " bestaat niet). Druk F12 in de build."); return; }
             var b = JsonUtility.FromJson<Bestand>(File.ReadAllText(pad));
             if (b == null || b.wandNaarDisplay == null || b.wandNaarDisplay.Length != AantalWanden)
             {
-                Debug.LogWarning("[WandIndeling] " + pad + " is ongeldig; standaardindeling gebruikt.");
+                Melding.Waarschuwing("WandIndeling", pad + " is ongeldig; standaardindeling gebruikt.");
                 return;
             }
             indeling = b.wandNaarDisplay;
             bestandGevonden = true;
-            Debug.Log("[WandIndeling] Geladen uit " + pad + ": " + Beschrijf(indeling) + " (ingesteld " + b.ingesteldOp + ")");
+            Melding.Info("WandIndeling", "Geladen uit " + pad + ": " + Beschrijf(indeling) + " (ingesteld " + b.ingesteldOp + ")");
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[WandIndeling] Kan " + Pad + " niet lezen: " + e.Message);
+            Melding.Waarschuwing("WandIndeling", "Kan " + Pad + " niet lezen: " + e.Message);
         }
     }
 
@@ -152,12 +152,12 @@ public class WandIndeling : MonoBehaviour
             Directory.CreateDirectory(Map);
             var b = new Bestand { wandNaarDisplay = indeling, ingesteldOp = DateTime.Now.ToString("yyyy-MM-dd HH:mm"), pc = Environment.MachineName };
             File.WriteAllText(Pad, JsonUtility.ToJson(b, true));
-            Debug.Log("[WandIndeling] Bewaard in " + Pad + ": " + Beschrijf(indeling));
+            Melding.Info("WandIndeling", "Bewaard in " + Pad + ": " + Beschrijf(indeling));
             return true;
         }
         catch (Exception e)
         {
-            Debug.LogError("[WandIndeling] Kan " + Pad + " niet bewaren: " + e.Message);
+            Melding.Fout("WandIndeling", "Kan " + Pad + " niet bewaren: " + e.Message);
             return false;
         }
     }

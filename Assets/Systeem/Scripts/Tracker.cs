@@ -135,7 +135,7 @@ public class Tracker : MonoBehaviour
         if (verbonden)
         {
             try { Lees(); }
-            catch (Exception e) { Debug.LogWarning("[Tracker] " + e.Message); Verbreek("fout bij het uitlezen"); }
+            catch (Exception e) { Melding.Waarschuwing("Tracker", e.Message); Verbreek("fout bij het uitlezen"); }
         }
         else Gevonden = false;
 
@@ -175,7 +175,7 @@ public class Tracker : MonoBehaviour
             SteamVRVerbonden = true;
             trackerIndex = -1; trackerZoeken = 0f;
             Status = "SteamVR gevonden, tracker zoeken...";
-            Debug.Log("[Tracker] Verbonden met SteamVR.");
+            Melding.Info("Tracker", "Verbonden met SteamVR.");
         }
         catch (DllNotFoundException) { Status = "openvr_api.dll ontbreekt"; volgendePoging = float.MaxValue; }
         catch (EntryPointNotFoundException) { Status = "openvr_api.dll is te oud"; volgendePoging = float.MaxValue; }
@@ -194,7 +194,7 @@ public class Tracker : MonoBehaviour
         if (verbonden)
         {
             try { OpenVR.VR_ShutdownInternal(); } catch { }
-            Debug.Log("[Tracker] Losgekoppeld van SteamVR: " + reden);
+            Melding.Info("Tracker", "Losgekoppeld van SteamVR: " + reden);
         }
         verbonden = false; Gevonden = false; systeem = IntPtr.Zero;
         SteamVRVerbonden = false; Serienummer = ""; AantalBaseStations = 0;
@@ -249,7 +249,7 @@ public class Tracker : MonoBehaviour
                 serienummer = gevonden >= 0 ? Eigenschap((uint)gevonden, 1002 /* SerialNumber */) : "";
                 Serienummer = serienummer;
                 model = gevonden >= 0 ? Eigenschap((uint)gevonden, 1003 /* RenderModelName */) : "";
-                if (gevonden >= 0) Debug.Log("[Tracker] Tracker gevonden: " + serienummer + " (" + model + ", straal " + Straal + " m)");
+                if (gevonden >= 0) Melding.Info("Tracker", "Tracker gevonden: " + serienummer + " (" + model + ", straal " + Straal + " m)");
             }
         }
 
@@ -314,7 +314,7 @@ public class Tracker : MonoBehaviour
             foreach (var c in new[] { Links, Rechts })
             {
                 string naam = c.index >= 0 ? Eigenschap((uint)c.index, 1001 /* ModelNumber */) : "";
-                if (naam != c.Naam && naam != "") Debug.Log("[Tracker] Controller " + (c == Links ? "links" : "rechts") + ": " + naam);
+                if (naam != c.Naam && naam != "") Melding.Info("Tracker", "Controller " + (c == Links ? "links" : "rechts") + ": " + naam);
                 c.Naam = naam;
             }
         }
@@ -380,7 +380,7 @@ public class Tracker : MonoBehaviour
         char letter = knop == KnopNummerA ? 'A' : knop == KnopNummerB ? 'B' : knop == KnopNummerTrigger ? 'T' : knop == KnopNummerGrip ? 'G' : '?';
         string hand = c == Links ? "links" : "rechts";
         LaatsteKnop = hand + " " + (letter != '?' ? KnopNaam(letter) + " (nr " + knop + ")" : "nr " + knop);
-        Debug.Log("[Tracker] Knop " + LaatsteKnop);
+        Melding.Info("Tracker", "Knop " + LaatsteKnop);
         if (letter != '?') KnopIngedrukt?.Invoke(c, letter);
     }
 
@@ -454,7 +454,7 @@ public class Tracker : MonoBehaviour
         goedeTijd += Time.unscaledDeltaTime;
         if (goedeTijd < MeetDuur) return;
         gemeten[kalibratieStap] = som / (aantal - 1);
-        Debug.Log("[Tracker] " + HoekNaam[kalibratieStap] + ": " + gemeten[kalibratieStap].ToString("F3") + " (" + (aantal - 1) + " metingen)");
+        Melding.Info("Tracker", HoekNaam[kalibratieStap] + ": " + gemeten[kalibratieStap].ToString("F3") + " (" + (aantal - 1) + " metingen)");
         aantal = 0;
         kalibratieStap++;
         if (kalibratieStap < 3) return;
@@ -515,9 +515,9 @@ public class Tracker : MonoBehaviour
             var k = JsonUtility.FromJson<Kalibratie>(File.ReadAllText(Pad));
             if (k == null || k.omhoog.sqrMagnitude < 0.5f) return;
             kalibratie = k;
-            Debug.Log("[Tracker] Kalibratie geladen (" + k.ingesteldOp + ", " + k.pc + ").");
+            Melding.Info("Tracker", "Kalibratie geladen (" + k.ingesteldOp + ", " + k.pc + ").");
         }
-        catch (Exception e) { Debug.LogWarning("[Tracker] Kalibratie niet te lezen: " + e.Message); }
+        catch (Exception e) { Melding.Waarschuwing("Tracker", "Kalibratie niet te lezen: " + e.Message); }
     }
 
     void Bewaar()
@@ -526,12 +526,12 @@ public class Tracker : MonoBehaviour
         {
             Directory.CreateDirectory(Map);
             File.WriteAllText(Pad, JsonUtility.ToJson(kalibratie, true));
-            Debug.Log("[Tracker] Kalibratie bewaard in " + Pad);
+            Melding.Info("Tracker", "Kalibratie bewaard in " + Pad);
         }
         catch (Exception e) { Meld("Kalibratie niet bewaard: " + e.Message, 8f); }
     }
 
-    void Meld(string s, float duur) { melding = s; meldingTot = Time.unscaledTime + duur; Debug.Log("[Tracker] " + s); }
+    void Meld(string s, float duur) { melding = s; meldingTot = Time.unscaledTime + duur; Melding.Info("Tracker", s); }
 
     // Meldingen voor het regiescherm: de stappen van het inmeten (F7) en korte meldingen. De status van de tracker en de
     // controllers toont het regiescherm zelf (zie Bedienscherm).

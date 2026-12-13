@@ -95,7 +95,7 @@ public class Anaglyph3D : MonoBehaviour
             else helderheid = Mathf.Clamp(helderheid + (lichter ? 0.1f : -0.1f), 0.5f, 4f);
             string s = "3D: helderheid " + helderheid.ToString("0.0") + "   gamma " + gamma.ToString("0.00") +
                        "\n(F6 lichter, F5 donkerder, met Shift: donkere delen)";
-            Debug.Log("[Anaglyph3D] " + s.Replace("\n", " "));
+            Melding.Info("Anaglyph3D", s.Replace("\n", " "));
             WandKalibratie.Melding(s, 4f);
         }
 

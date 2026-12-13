@@ -137,9 +137,9 @@ public class Hoofdtracking : MonoBehaviour
             if (!File.Exists(Pad)) return;
             var i = JsonUtility.FromJson<Instellingen>(File.ReadAllText(Pad));
             if (i != null && i.hoofdTovTracker != null && i.hoofdTovTracker.Length == 4) ins = i;
-            Debug.Log("[Hoofdtracking] Instellingen geladen uit " + Pad);
+            Melding.Info("Hoofdtracking", "Instellingen geladen uit " + Pad);
         }
-        catch (Exception e) { Debug.LogWarning("[Hoofdtracking] " + Pad + " niet te lezen: " + e.Message); }
+        catch (Exception e) { Melding.Waarschuwing("Hoofdtracking", Pad + " niet te lezen: " + e.Message); }
     }
 
     static void Bewaar()
@@ -149,10 +149,10 @@ public class Hoofdtracking : MonoBehaviour
             Directory.CreateDirectory(Path.GetDirectoryName(Pad));
             File.WriteAllText(Pad, JsonUtility.ToJson(ins, true));
         }
-        catch (Exception e) { Debug.LogWarning("[Hoofdtracking] Niet bewaard: " + e.Message); }
+        catch (Exception e) { Melding.Waarschuwing("Hoofdtracking", "Niet bewaard: " + e.Message); }
     }
 
-    void Meld(string s, float duur) { melding = s; meldingTot = Time.unscaledTime + duur; Debug.Log("[Hoofdtracking] " + s); }
+    void Meld(string s, float duur) { melding = s; meldingTot = Time.unscaledTime + duur; Melding.Info("Hoofdtracking", s); }
 
     /// <summary>Waar het kijkpunt nu vandaan komt (voor het regiescherm), bv. "tracker" of "denkbeeldig hoofd".</summary>
     public static string Bron =>

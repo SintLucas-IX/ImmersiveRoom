@@ -248,7 +248,7 @@ public partial class Bedienscherm
         if (!iconen.TryGetValue(naam, out var t))
         {
             t = Resources.Load<Texture2D>("Iconen/" + naam);
-            if (t == null) Debug.LogWarning("[Bedienscherm] Icoon niet gevonden: Assets/Systeem/Resources/Iconen/" + naam + ".png");
+            if (t == null) Melding.Waarschuwing("Bedienscherm", "Icoon niet gevonden: Assets/Systeem/Resources/Iconen/" + naam + ".png");
             iconen[naam] = t;
         }
         return t;

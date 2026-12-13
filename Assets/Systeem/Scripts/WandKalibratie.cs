@@ -168,7 +168,7 @@ public class WandKalibratie : MonoBehaviour
         {
             if (UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(args[si + 1]) >= 0 || Application.CanStreamedLevelBeLoaded(args[si + 1]))
                 UnityEngine.SceneManagement.SceneManager.LoadScene(args[si + 1]);
-            else Debug.LogWarning("[WandKalibratie] Scene '" + args[si + 1] + "' staat niet in de build.");
+            else global::Melding.Waarschuwing("WandKalibratie", "Scene '" + args[si + 1] + "' staat niet in de build.");
         }
         if (Array.IndexOf(args, "-kleurtest") >= 0) { ZetKleurtest(true); return; }
         if (Array.IndexOf(args, "-kalibratie") < 0 || !InBuild) return;
@@ -257,9 +257,9 @@ public class WandKalibratie : MonoBehaviour
         try
         {
             string pad = File.Exists(Pad) ? Pad : StandaardPad;
-            if (!File.Exists(pad)) { Debug.Log("[WandKalibratie] Nog niet gekalibreerd (" + Pad + "). Druk F9 in de build."); return; }
+            if (!File.Exists(pad)) { global::Melding.Info("WandKalibratie", "Nog niet gekalibreerd (" + Pad + "). Druk F9 in de build."); return; }
             var b = JsonUtility.FromJson<Bestand>(File.ReadAllText(pad));
-            if (b == null || b.wanden == null || b.wanden.Length != AantalWanden) { Debug.LogWarning("[WandKalibratie] " + pad + " is ongeldig."); return; }
+            if (b == null || b.wanden == null || b.wanden.Length != AantalWanden) { global::Melding.Waarschuwing("WandKalibratie", pad + " is ongeldig."); return; }
             for (int i = 0; i < AantalWanden; i++)
             {
                 var w = b.wanden[i];
@@ -268,14 +268,14 @@ public class WandKalibratie : MonoBehaviour
             var r = b.ruimte;
             if (r != null && r.breedteWand1 > 0.5f && r.breedteWand2 > 0.5f && r.hoogte > 0.5f && r.ooghoogte > 0.1f && r.ooghoogte < r.hoogte)
                 ruimte = r;
-            Debug.Log("[WandKalibratie] Ruimte: wand 1 en 3 " + ruimte.breedteWand1 + " m, wand 2 en 4 " + ruimte.breedteWand2 + " m, hoogte " +
+            global::Melding.Info("WandKalibratie", "Ruimte: wand 1 en 3 " + ruimte.breedteWand1 + " m, wand 2 en 4 " + ruimte.breedteWand2 + " m, hoogte " +
                       ruimte.hoogte + " m, ooghoogte " + ruimte.ooghoogte + " m, muur wand 4 " + ruimte.breedteWand4 + " m (ingang zwart: " +
                       (IngangDeel * 100f).ToString("0") + " % links)");
-            Debug.Log("[WandKalibratie] Geladen uit " + pad + " (ingesteld " + b.ingesteldOp + ")");
+            global::Melding.Info("WandKalibratie", "Geladen uit " + pad + " (ingesteld " + b.ingesteldOp + ")");
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[WandKalibratie] Kan " + Pad + " niet lezen: " + e.Message);
+            global::Melding.Waarschuwing("WandKalibratie", "Kan " + Pad + " niet lezen: " + e.Message);
         }
     }
 
@@ -287,12 +287,12 @@ public class WandKalibratie : MonoBehaviour
             var b = new Bestand { ruimte = ruimte, wanden = new WandInstelling[AantalWanden], ingesteldOp = DateTime.Now.ToString("yyyy-MM-dd HH:mm"), pc = Environment.MachineName };
             for (int i = 0; i < AantalWanden; i++) b.wanden[i] = wanden[i].instelling;
             File.WriteAllText(Pad, JsonUtility.ToJson(b, true));
-            Debug.Log("[WandKalibratie] Bewaard in " + Pad);
+            global::Melding.Info("WandKalibratie", "Bewaard in " + Pad);
             return true;
         }
         catch (Exception e)
         {
-            Debug.LogError("[WandKalibratie] Kan " + Pad + " niet bewaren: " + e.Message);
+            global::Melding.Fout("WandKalibratie", "Kan " + Pad + " niet bewaren: " + e.Message);
             return false;
         }
     }
@@ -332,7 +332,7 @@ public class WandKalibratie : MonoBehaviour
         w.uitvoerBeeld = beeld.GetComponent<RawImage>();
         w.uitvoerBeeld.raycastTarget = false;
         var shader = Resources.Load<Shader>("WandWarp");
-        if (shader == null) Debug.LogError("[WandKalibratie] Shader WandWarp niet gevonden (Assets/Systeem/Resources).");
+        if (shader == null) global::Melding.Fout("WandKalibratie", "Shader WandWarp niet gevonden (Assets/Systeem/Resources).");
         w.warp = new Material(shader);
         w.uitvoerBeeld.material = w.warp;
         MaakBeeld(i);
@@ -549,7 +549,7 @@ public class WandKalibratie : MonoBehaviour
         // Wand 4: het stuk van de ingang blijft zwart (het wandbeeld loopt wel over de hele breedte, zodat het aansluit op wand 3)
         w.warp.SetFloat("_ZwartLinks", i == 3 ? IngangDeel : 0f);
         if (Homografie(beamer, BeeldHoek, out var h)) w.warp.SetMatrix("_H", h);
-        else Debug.LogWarning("[WandKalibratie] Hoeken van wand " + (i + 1) + " liggen op één lijn; vorige vervorming blijft.");
+        else global::Melding.Waarschuwing("WandKalibratie", "Hoeken van wand " + (i + 1) + " liggen op één lijn; vorige vervorming blijft.");
     }
 
     /// <summary>Berekent de 3x3-matrix die de punten 'van' (op de beamer) afbeeldt op 'naar' (in het wandbeeld).</summary>

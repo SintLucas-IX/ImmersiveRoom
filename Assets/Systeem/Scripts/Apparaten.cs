@@ -83,7 +83,7 @@ public class Apparaten : MonoBehaviour
         if (Time.unscaledTime < volgendeKeer) return;
         volgendeKeer = Time.unscaledTime + 2f;
         try { Opsommen(); Werkt = true; }
-        catch (Exception e) { if (Werkt) Debug.LogWarning("[Apparaten] " + e.Message); Werkt = false; lijst = new List<Apparaat>(); }
+        catch (Exception e) { if (Werkt) Melding.Waarschuwing("Apparaten", e.Message); Werkt = false; lijst = new List<Apparaat>(); }
 #endif
     }
 
@@ -121,7 +121,7 @@ public class Apparaten : MonoBehaviour
                 regel = new Regel { id = a.Id, naam = "", windowsNaam = a.WindowsNaam };
                 bestand.apparaten.Add(regel);
                 bewaren = true;
-                Debug.Log("[Apparaten] Nieuw apparaat: " + a.Id + " (" + a.WindowsNaam + "). Eigen naam invullen in " + Pad);
+                Melding.Info("Apparaten", "Nieuw apparaat: " + a.Id + " (" + a.WindowsNaam + "). Eigen naam invullen in " + Pad);
             }
             a.Naam = !string.IsNullOrWhiteSpace(regel.naam) ? regel.naam : a.WindowsNaam != "" ? a.WindowsNaam : "Toetsenbord";
             nieuw.Add(a);
@@ -219,7 +219,7 @@ public class Apparaten : MonoBehaviour
         try
         {
             venster = HoofdVenster();
-            if (venster == IntPtr.Zero) { Debug.LogWarning("[Apparaten] Venster van Unity niet gevonden: geen apparaat bij de toetsen."); return; }
+            if (venster == IntPtr.Zero) { Melding.Waarschuwing("Apparaten", "Venster van Unity niet gevonden: geen apparaat bij de toetsen."); return; }
 
             // Vraagt Unity zelf al toetsenbord-berichten (Raw Input) aan? Dan alleen meeluisteren; anders zelf aanvragen.
             uint n = 0, rg = (uint)Marshal.SizeOf<RawInputDevice>();
@@ -231,14 +231,14 @@ public class Apparaten : MonoBehaviour
             if (!unity)
             {
                 var r = new[] { new RawInputDevice { pagina = 1, gebruik = 6, vlaggen = 0, doel = venster } };
-                if (!RegisterRawInputDevices(r, 1, rg)) { Debug.LogWarning("[Apparaten] RegisterRawInputDevices mislukt"); return; }
+                if (!RegisterRawInputDevices(r, 1, rg)) { Melding.Waarschuwing("Apparaten", "RegisterRawInputDevices mislukt"); return; }
                 zelfAangemeld = true;
             }
             nieuweProc = VensterProc;
             oudeProc = SetWindowLongPtrW(venster, -4 /* GWLP_WNDPROC */, Marshal.GetFunctionPointerForDelegate(nieuweProc));
-            Debug.Log("[Apparaten] Luistert mee naar toetsen per apparaat" + (unity ? " (Raw Input van Unity)" : "") + ".");
+            Melding.Info("Apparaten", "Luistert mee naar toetsen per apparaat" + (unity ? " (Raw Input van Unity)" : "") + ".");
         }
-        catch (Exception e) { Debug.LogWarning("[Apparaten] Meeluisteren lukt niet: " + e.Message); }
+        catch (Exception e) { Melding.Waarschuwing("Apparaten", "Meeluisteren lukt niet: " + e.Message); }
     }
 
     [AOT.MonoPInvokeCallback(typeof(WndProc))]
@@ -350,7 +350,7 @@ public class Apparaten : MonoBehaviour
         {
             if (File.Exists(Pad)) bestand = JsonUtility.FromJson<Bestand>(File.ReadAllText(Pad)) ?? new Bestand();
         }
-        catch (Exception e) { Debug.LogWarning("[Apparaten] " + Pad + " niet te lezen: " + e.Message); bestand = new Bestand(); }
+        catch (Exception e) { Melding.Waarschuwing("Apparaten", Pad + " niet te lezen: " + e.Message); bestand = new Bestand(); }
     }
 
     void Bewaar()
@@ -360,6 +360,6 @@ public class Apparaten : MonoBehaviour
             Directory.CreateDirectory(Path.GetDirectoryName(Pad));
             File.WriteAllText(Pad, JsonUtility.ToJson(bestand, true));
         }
-        catch (Exception e) { Debug.LogWarning("[Apparaten] Niet bewaard: " + e.Message); }
+        catch (Exception e) { Melding.Waarschuwing("Apparaten", "Niet bewaard: " + e.Message); }
     }
 }

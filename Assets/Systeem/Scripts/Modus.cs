@@ -47,7 +47,7 @@ public static class Modus
             gekozen = Display.displays.Length >= SchermenImmersiveRoom;
             reden = Display.displays.Length + " scherm(en) gevonden";
         }
-        Debug.Log("[Modus] " + (gekozen ? "Beamers" : "Simulatie") + " (" + reden + ")");
+        Melding.Info("Modus", (gekozen ? "Beamers" : "Simulatie") + " (" + reden + ")");
         return gekozen;
     }
 }

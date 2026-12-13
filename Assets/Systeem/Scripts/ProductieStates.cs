@@ -96,6 +96,9 @@ public class ProductieStates : MonoBehaviour
     [Tooltip("In welke state de productie begint.")]
     public int startState = 0;
 
+    [Tooltip("Meldingen van de productie (state, NFC, tracker, ...) ook in de Console zetten. Uit = alleen op het regiescherm, rechts in de titelbalk.")]
+    public bool meldingenOokInConsole = false;
+
     [Tooltip("Optioneel: tekst op het bedienscherm die laat zien in welke state je bent en wat je laatst hebt gedrukt of gescand.")]
     public TMP_Text infoBedienscherm;
 
@@ -120,6 +123,7 @@ public class ProductieStates : MonoBehaviour
     void OnEnable()
     {
         Actief = this;
+        Melding.OokInConsole = meldingenOokInConsole;
         if (Keyboard.current != null) Keyboard.current.onTextInput += BijTeken;
         Tracker.KnopIngedrukt += BijKnop;
     }
@@ -299,11 +303,11 @@ public class ProductieStates : MonoBehaviour
     {
         if (nummer < 0 || nummer >= states.Count)
         {
-            Debug.LogWarning("ProductieStates: state " + nummer + " bestaat niet (er zijn " + states.Count + " states).");
+            Melding.Waarschuwing("ProductieStates", "State " + nummer + " bestaat niet (er zijn " + states.Count + " states).");
             return;
         }
         HuidigeState = nummer;
-        Debug.Log("Naar state " + nummer + ": " + states[nummer].naam);
+        Melding.Info("State", "Naar state " + nummer + ": " + states[nummer].naam);
         states[nummer].bijBinnenkomen.Invoke();
         ToonInfo();
     }
@@ -330,8 +334,8 @@ public class ProductieStates : MonoBehaviour
         if (states.Count == 0 || WandIndeling.BezigMetInstellen || WandKalibratie.Bezig) return;
         code = code.Trim();
         laatsteNfcCode = code + (weggehaald ? " weg" : "");
-        if (weggehaald) Debug.Log("NFC-tag weggehaald: " + code);
-        else Debug.Log("NFC-code gelezen: " + code + "  (kopieer deze code naar 'Nfc Code' in de Inspector)");
+        if (weggehaald) Melding.Info("NFC", "Tag weggehaald: " + code);
+        else Melding.Info("NFC", "Code gelezen: " + code + " (kopieer naar 'Nfc Code' in de Inspector)");
         foreach (var lijst in new[] { states[HuidigeState].toetsen, inElkeState })
         {
             foreach (var actie in lijst)
